@@ -1,0 +1,1 @@
+-- Intentionally empty: the race starts with no colleges. They are created as students verify.

@@ -1,0 +1,59 @@
+project_id = "bunk3d-waitlist"
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+# Public endpoints: the browser calls them without a Supabase session. Abuse control is
+# Turnstile + per-IP rate limiting inside the function, not JWT verification.
+[functions.signup]
+verify_jwt = false
+
+[functions.leaderboard]
+verify_jwt = false
+
+[functions.verify]
+verify_jwt = false
+
+# ---- Auth: used only to send and check 6-digit OTP codes ----
+[auth]
+enabled = true
+# OTP codes don't use redirects.
+site_url = "https://bunk3d.in"
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 600
+max_frequency = "60s"
+
+# Codes are sent through Resend. bunk3d.in must be verified in Resend, and RESEND_API_KEY must be set
+# in the shell that runs `supabase config push`. The key is never stored in this file.
+[auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_API_KEY)"
+admin_email = "no-reply@bunk3d.in"
+sender_name = "Bunk3d"
+
+# New users get the "confirmation" template, returning users "magic_link": both must show {{ .Token }}.
+[auth.email.template.confirmation]
+subject = "Your Bunk3d code"
+content_path = "./supabase/templates/otp.html"
+
+[auth.email.template.magic_link]
+subject = "Your Bunk3d code"
+content_path = "./supabase/templates/otp.html"
+
+# Project-wide cap on auth emails per hour.
+[auth.rate_limit]
+email_sent = 100
+
+# Text-message codes stay off until an SMS provider is configured. Sign-up is email-only for now.
+[auth.sms]
+enable_signup = false
+enable_confirmations = false

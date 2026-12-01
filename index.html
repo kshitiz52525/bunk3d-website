@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bunk3d · Waitlist</title>
+<meta name="description" content="Bunk the class, get on the Bunk3d waitlist. One app for the tea, the notes, the events, the clubs and paid gigs, only for verified students. 500 sign-ups from your college in a month and we come to your campus.">
+<meta name="theme-color" content="#0D0D0F">
+<link rel="canonical" href="%VITE_SITE_URL%/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bunk3d">
+<meta property="og:title" content="Bunk3d · Waitlist">
+<meta property="og:description" content="Bunk this class to get in. 500 sign-ups from your college in one month and we host an event on your campus.">
+<meta property="og:url" content="%VITE_SITE_URL%/">
+<meta property="og:image" content="%VITE_SITE_URL%/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bunk3d waitlist report card on a lime background">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bunk3d · Waitlist">
+<meta name="twitter:description" content="Bunk this class to get in. 500 sign-ups from your college in one month and we host an event on your campus.">
+<meta name="twitter:image" content="%VITE_SITE_URL%/og.png">
+</head>
+<body>
+<header class="hdr bleed">
+  <div class="hdr-in">
+    <a class="word" href="#play" aria-label="Bunk3d, back to top"><span>b</span><span>u</span><span>n</span><span>k</span><span class="three">3</span><span>d</span></a>
+    <div class="hud-mid" aria-hidden="true">
+      <span class="clk">CAMPUS TIME <b id="ist">--:--</b> IST</span>
+      <span>SEMESTER <b id="sem">000</b>/100</span>
+    </div>
+    <div class="topr">
+      <button class="pillbtn" id="motion" type="button" aria-pressed="false">MOTION ON</button>
+      <button class="pillbtn" id="sound" type="button" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="soundTxt">SOUND OFF</span></button>
+    </div>
+  </div>
+  <div class="pbar" id="pbar"></div>
+</header>
+
+<main>
+
+<div class="wrap">
+  <div id="play">
+    <div id="gameView">
+      <div class="gamehead">
+        <h1>Bunk this class to <span class="hl">get in</span></h1>
+        <p>Sneak to the exit while the prof writes on the board. Freeze when he turns around. Reach the door and the Bunk3d waitlist unlocks.</p>
+      </div>
+      <div class="hud">
+        <span class="chip" id="profChip"><span class="dot"></span><span id="profTxt">PROF: WRITING</span></span>
+        <span class="chip" id="caughtChip">CAUGHT 0</span>
+        <span class="chip" id="timeChip">0.0s</span>
+        <div class="prog"><span class="label">Exit</span><div class="progbar" aria-hidden="true"><div id="progFill"></div><i style="left:33.3%"></i><i style="left:66.6%"></i></div><span class="label" id="progTxt">0%</span></div>
+      </div>
+      <div class="stage" id="stage" data-cur="HOLD" aria-label="Bunk this class game. Hold the button or Space to sneak, release when the professor turns.">
+        <div class="board" id="board"></div>
+        <div class="clockw" aria-hidden="true"><i style="transform:rotate(200deg)"></i><i class="s"></i></div>
+        <div class="prof back" id="prof">
+          <div class="bubble" id="bubble"></div><span class="zz">z</span>
+          <div class="legs"><i></i><i></i></div><div class="body"></div><div class="tie"></div><div class="arm"></div>
+          <div class="head"><div class="face"><div class="brow"><i></i><i></i></div><div class="glasses"><i></i><i></i></div><div class="mouth"></div></div><div class="hairback"></div></div>
+        </div>
+        <div id="desks"></div>
+        <div class="lane"></div>
+        <div class="player" id="player"><span class="tag">YOU</span><div class="me"></div></div>
+        <div class="door" id="door"><div class="light"></div><div class="leaf"><span class="exit">EXIT</span><span class="knob"></span></div></div>
+        <div class="stamp" id="stamp">ATTENDANCE MARKED<small id="stampSub">BACK TO CHECKPOINT</small></div>
+        <div class="ov" id="intro">
+          <span class="label">Lecture 4 · Thermodynamics · attendance mandatory</span>
+          <h2 id="introTitle">BUNK THIS CLASS</h2>
+          <p>Hold to sneak. Let go when the prof turns. Get caught and you're back to the last checkpoint.</p>
+          <div class="keys"><span class="key">HOLD SPACE</span><span class="key">OR HOLD THE BUTTON</span></div>
+          <button class="start" id="startBtn" type="button">Start bunking →</button>
+          <button class="skip" id="skipBtn" type="button">Skip the game, take me to sign-up</button>
+        </div>
+        <div class="ov off" id="countOv" aria-live="assertive"><div class="count" id="countNum">3</div></div>
+      </div>
+      <div class="holdbar">
+        <button class="hold" id="hold" type="button" disabled>HOLD TO SNEAK</button>
+        <span class="hint">Desktop: hold Space or →. Phone: hold the button or the classroom.</span>
+      </div>
+    </div>
+
+    <div id="unlockView" hidden>
+      <div class="unlocked">
+        <div class="ucopy">
+          <span class="label" id="ulabel">Sign-up unlocked</span>
+          <h1 class="mega" id="mega"></h1>
+          <p class="lead">The tea, the notes, the events, the clubs, and paid gigs on the side. One app, only for verified students. The waitlist gets in first.</p>
+          <div class="escape" id="escape"></div>
+          <span class="sticker">free · college students only</span>
+          <button class="replay" id="replay" type="button">Play the bunk again</button>
+        </div>
+        <div class="card form" id="join">
+          <form class="signup" id="form" novalidate>
+            <div class="fhead">
+              <div class="ftop"><span class="label" id="stepLbl">Admission form · 1 / 7</span><button class="backbtn" id="backBtn" type="button" hidden>← Back</button></div>
+              <div class="fprog" aria-hidden="true"><div id="fprog"></div></div>
+            </div>
+            <div class="miniwrap" aria-hidden="true"><canvas id="mini" width="1080" height="1920"></canvas><span>your story card</span></div>
+
+            <div class="step on" data-step="0">
+              <h3 class="q">First up. What do people call you?</h3>
+              <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" placeholder="Aarav Sharma" maxlength="40"></div>
+              <button class="cta nextbtn" type="button">Next →</button>
+            </div>
+
+            <div class="step" data-step="1">
+              <h3 class="q">Which college are you repping?</h3>
+              <div class="field"><label for="college">Your college</label><input id="college" name="college" list="colleges" placeholder="Start typing…" maxlength="70"><datalist id="colleges"></datalist></div>
+              <div class="field"><span class="flabel">Graduating in</span><div class="chips" data-key="year">
+                <button type="button" class="ch" data-v="2027">2027</button><button type="button" class="ch" data-v="2028">2028</button><button type="button" class="ch" data-v="2029">2029</button><button type="button" class="ch" data-v="2030">2030</button><button type="button" class="ch" data-v="2031">2031</button>
+              </div></div>
+              <div class="field"><label for="age">Your age</label><input id="age" name="age" type="number" inputmode="numeric" min="18" max="99" placeholder="19"></div>
+              <button class="cta nextbtn" type="button">Next →</button>
+            </div>
+
+            <div class="step" data-step="2">
+              <h3 class="q">11 AM on a Tuesday. Where are you?</h3>
+              <div class="chips big" data-key="spot" data-auto>
+                <button type="button" class="ch" data-v="0">Canteen, obviously</button>
+                <button type="button" class="ch" data-v="1">Library, locked in</button>
+                <button type="button" class="ch" data-v="2">Last bench, half asleep</button>
+                <button type="button" class="ch" data-v="3">Not on campus. Bunked.</button>
+              </div>
+            </div>
+
+            <div class="step" data-step="3">
+              <h3 class="q">Your role in the group chat?</h3>
+              <div class="chips big" data-key="role" data-auto>
+                <button type="button" class="ch" data-v="0">The planner</button>
+                <button type="button" class="ch" data-v="1">The meme lord</button>
+                <button type="button" class="ch" data-v="2">The silent reader</button>
+                <button type="button" class="ch" data-v="3">Says “kal pakka” every time</button>
+              </div>
+            </div>
+
+            <div class="step" data-step="4">
+              <h3 class="q">Assignment due tomorrow. When do you start?</h3>
+              <div class="chips big" data-key="deadline" data-auto>
+                <button type="button" class="ch" data-v="0">Weeks early, allegedly</button>
+                <button type="button" class="ch" data-v="1">The night before</button>
+                <button type="button" class="ch" data-v="2">On the bus to college</button>
+                <button type="button" class="ch" data-v="3">Whoever sends theirs first</button>
+              </div>
+            </div>
+
+            <div class="step" data-step="5">
+              <h3 class="q">Fest night. Where will we find you?</h3>
+              <div class="chips big" data-key="fest" data-auto>
+                <button type="button" class="ch" data-v="0">On stage, obviously</button>
+                <button type="button" class="ch" data-v="1">Running the show backstage</button>
+                <button type="button" class="ch" data-v="2">At the food stalls, all night</button>
+                <button type="button" class="ch" data-v="3">Left by 8, asleep by 9</button>
+              </div>
+            </div>
+
+            <div class="step" data-step="6">
+              <h3 class="q">Last one. Where do we tell you your campus is open?</h3>
+              <div class="field"><label for="contact">College or personal email</label><input id="contact" name="contact" type="email" inputmode="email" autocomplete="email" placeholder="you@college.edu.in"><small>Only for launch news and your campus count.</small></div>
+              <div class="field"><span class="flabel">Photo for your story card <em>optional</em></span>
+                <label class="photo" for="photo" id="photoLbl"><span class="ph-ic" id="phIc">+</span><span id="phTxt">Add a photo. It stays on your device, we never upload it.</span></label>
+                <input id="photo" type="file" accept="image/*" hidden>
+              </div>
+              <label class="consent" for="consent"><input type="checkbox" id="consent" name="consent"><span>I confirm I'm 18 or older.</span></label>
+              <div id="turnstile"></div>
+              <button class="cta" id="submit" type="submit">Send my code →</button>
+            </div>
+
+            <div class="step" data-step="7">
+              <h3 class="q">Check your email. Enter the code.</h3>
+              <div class="field"><label for="otp">6-digit code</label><input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><small id="otpSent"></small></div>
+              <button class="cta" id="verifyBtn" type="submit">Verify and join →</button>
+              <button class="skip" id="resend" type="button">Send a new code</button>
+            </div>
+
+            <p class="err" id="err" hidden></p>
+            <p class="fine">Open to college students aged 18 and above. Every verified sign-up counts toward your college's 500 this month.</p>
+          </form>
+
+          <div class="done" id="done" hidden>
+            <span class="okbadge">✓ YOU'RE ON THE LIST</span>
+            <h3 id="doneTitle">You're in.</h3>
+            <div class="story-wrap"><canvas id="story" width="1080" height="1920" aria-label="Your Bunk3d story card"></canvas></div>
+            <div class="btnrow">
+              <button class="btn lime" id="shareStory" type="button" data-cur="SHARE">Share to your story</button>
+              <button class="btn raised" id="saveStory" type="button">Save image</button>
+            </div>
+            <p class="fine" id="shareHint">Opens your phone's share sheet. Pick Instagram, then Story.</p>
+            <p class="muted" id="doneText"></p>
+            <div class="minibar" aria-hidden="true"><div id="doneBar" style="width:0"></div></div>
+            <p class="fine" id="doneCount"></p>
+            <span class="label">Your invite link</span>
+            <div class="reflink"><code id="ref"></code><button class="btn raised" id="copy" type="button">Copy</button></div>
+            <div class="btnrow"><a class="btn raised" id="wa" href="#" target="_blank" rel="noopener" data-roll>Share on WhatsApp</a><a class="btn raised" href="#follow" data-roll>Follow Bunk3d</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tapes bleed" aria-hidden="true">
+  <div class="tape t2"><div class="trk" id="trk2"></div></div>
+  <div class="tape t1"><div class="trk" id="trk1"></div></div>
+</div>
+
+<div class="wrap">
+  <div class="statement">
+    <span class="label">The math</span>
+    <p class="bigtxt" id="bigtxt">Attendance needs 75%. The other 25% is where college actually happens. Bunk3d is built for that part.</p>
+  </div>
+</div>
+
+<section class="day" id="day" aria-label="A day outside class">
+  <div class="daypin wrap" id="daypin">
+    <div class="dleft">
+      <div class="dhead"><span class="label" id="dlabel">A day outside class · 01 / 06</span></div>
+      <div class="dtime" id="dtime" aria-live="polite"></div>
+      <h3 class="dtitle" id="dtitle"></h3>
+      <p class="ddesc" id="ddesc"></p>
+      <div class="dticks" id="dticks"></div>
+    </div>
+    <div class="phone" id="phone" aria-hidden="true">
+      <div class="notch"></div>
+      <div class="screen">
+        <div class="scr" data-k="0">
+          <div class="sh">Tea <small>ATRIA · LIVE</small></div>
+          <div class="mc"><div class="who anon"><i></i><span>Anonymous<small>2 min ago</small></span></div>Who else is skipping the 9am to get canteen chai first?
+            <div class="pollo" style="--p:.71"><i></i><span>Obviously</span><b>71%</b></div>
+            <div class="pollo" style="--p:.29"><i></i><span>I'm in class 😇</span><b>29%</b></div>
+          </div>
+          <div class="mc"><div class="who"><i style="background:var(--violet)"></i><span>Rhea N.<small>CS · 2nd yr</small></span></div>Lost a grey hoodie near Block A. Please be kind.</div>
+        </div>
+        <div class="scr" data-k="1">
+          <div class="sh">Study <small>DBMS · SEM 5</small></div>
+          <div class="mc" style="align-items:center"><span class="label" style="font-size:9px">Your attendance</span><div class="ring" style="--p:76"><b>76%</b></div><span class="mini">SAFE TO BUNK 1 MORE</span></div>
+          <div class="mc"><div class="file"><i></i><span>DBMS PYQ 2025<small>shared by your batch</small></span></div><div class="file"><i></i><span>Unit 3 notes, handwritten<small>shared by your batch</small></span></div></div>
+        </div>
+        <div class="scr" data-k="2">
+          <div class="sh">The Crew <small>SIDE QUEST</small></div>
+          <div class="mc"><div class="who"><i style="background:var(--info)"></i><span>Robotics Society<small>Club · rank #2 on campus</small></span></div><span>Season XP</span><div class="xp" style="--p:68%"><i></i></div></div>
+          <div class="mc"><span class="label" style="font-size:9px;color:var(--lime)">Quest · 2 days left</span><b style="font-family:var(--display);font-size:14px;letter-spacing:-.4px">Host a chai & code meetup</b><span class="muted">Bring 15 students to the canteen veranda.</span></div>
+        </div>
+        <div class="scr" data-k="3">
+          <div class="sh">What’s Poppin’ <small>THIS WEEK</small></div>
+          <div class="ticket-mini"><small>HACKATHON · SAT 10 AM</small><b>Build night at the auditorium</b><small>FIND A TEAM IN THE APP</small></div>
+          <div class="mc"><span>Your friends going</span><div class="avs"><i style="background:var(--violet)"></i><i style="background:var(--info)"></i><i style="background:var(--hot)"></i><i style="background:var(--lime)"></i></div></div>
+          <div class="mc"><span class="mini">FEST</span><span>Inter-college music night, central quad</span></div>
+        </div>
+        <div class="scr" data-k="4">
+          <div class="sh">The Hustle <small>NEAR YOU</small></div>
+          <div class="mc"><span class="mini" style="background:var(--violet);color:var(--on-violet)">PAID · EVENT CREW</span><b style="font-family:var(--display);font-size:14px;letter-spacing:-.4px">Fest activation crew</b><span class="muted">Pay and hours shown before you apply.</span></div>
+          <div class="mc"><span class="mini">CREATOR</span><span>Shoot 3 campus reels for a brand launch</span></div>
+          <div class="mc" style="flex-direction:row;justify-content:space-between;align-items:center"><span>My Bag</span><span class="mini" style="color:var(--success)">✓ PAYOUTS TO UPI</span></div>
+        </div>
+        <div class="scr cls" data-k="5">
+          <div class="sh" style="color:var(--anon-ink)">▓▓▓▓▓ <small>CLASSIFIED</small></div>
+          <div class="mc"><div class="redbar" style="width:70%"></div><div class="redbar" style="width:90%"></div><div class="redbar" style="width:45%"></div></div>
+          <div class="mc"><div class="redbar" style="width:60%"></div><div class="redbar" style="width:80%"></div></div>
+          <div class="big">waitlist sees it first.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="s" id="perks" style="border-top:0">
+    <div class="sechead"><span class="label">Why join early</span><h2 class="split">Early members get a hall ticket in</h2></div>
+    <div class="tickets" id="tickets">
+      <article class="ticket k1" style="--i:0">
+        <div class="stub"><span class="lb">PERK · ADMIT ONE</span><span class="num">01</span><span class="barcode"></span></div>
+        <div class="tbody"><span class="eyb">EARLY MEMBER · WORK WITH US</span><h3>Work with the Bunk3d team</h3><p>First call on campus roles with us: ambassadors, creators, event crew and product testers. Real work on a real launch.</p><div class="tfoot"><span>VALID: WAITLIST ONLY</span><span>SEAT: FRONT ROW</span></div><span class="tstamp">EARLY</span></div>
+      </article>
+      <article class="ticket k2" style="--i:1">
+        <div class="stub"><span class="lb">PERK · ADMIT ONE</span><span class="num lime">02</span><span class="barcode"></span></div>
+        <div class="tbody"><span class="eyb">EARLY MEMBER · FIRST IN</span><h3>In before your batch</h3><p>Your campus opens to the waitlist first. Claim your username and set up your clubs before everyone else arrives.</p><div class="tfoot"><span>VALID: LAUNCH DAY</span><span>GATE: YOUR CAMPUS</span></div><span class="tstamp">FIRST</span></div>
+      </article>
+      <article class="ticket k3" style="--i:2">
+        <div class="stub"><span class="lb">PERK · ADMIT ONE</span><span class="num">03</span><span class="barcode"></span></div>
+        <div class="tbody"><span class="eyb">EARLY MEMBER · GIVEAWAYS</span><h3>Giveaways for the list</h3><p>We'll run giveaways for waitlist members and post every one on our socials, with the rules and the winners. Every prize we announce, we deliver.</p><div class="tfoot"><span>VALID: ALL SEMESTER</span><span>RULES: POSTED PUBLICLY</span></div><span class="tstamp">LUCKY</span></div>
+      </article>
+      <article class="ticket k4" style="--i:3">
+        <div class="stub"><span class="lb">PERK · ADMIT 500</span><span class="num lime">04</span><span class="barcode"></span></div>
+        <div class="tbody"><span class="eyb">EARLY MEMBER · CAMPUS EVENT</span><h3>Bring Bunk3d to your campus</h3><p>Get 500 students from your college on the list in one month and we host an offline event there with your college clubs.</p><div class="tfoot"><span>VALID: ONE CALENDAR MONTH</span><span>VENUE: YOUR COLLEGE</span></div><span class="tstamp">500</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="s" id="race">
+    <div class="sechead"><span class="label">The 500 race</span><h2 class="split">500 sign-ups. One month. We come to you.</h2></div>
+    <div class="race">
+      <div class="clock rv">
+        <span class="label" id="clockLabel">Time left this month</span>
+        <div class="clocknums"><div class="cn"><b id="cd">0</b><span>DAYS</span></div><div class="cn"><b id="ch">00</b><span>HRS</span></div><div class="cn"><b id="cm">00</b><span>MIN</span></div></div>
+        <ul class="rules">
+          <li>Any college that gets 500 student sign-ups within one calendar month unlocks an offline Bunk3d event on campus.</li>
+          <li>We plan and host it with your college clubs, with your college's permission.</li>
+          <li>Counts reset on the 1st of every month. Missed it? Next month is a fresh start.</li>
+          <li>Each student counts once, and only verified sign-ups count. Duplicate and fake sign-ups are removed before counting.</li>
+        </ul>
+        <button class="btn lime gocta" type="button" data-cur="GO">Unlock sign-up →</button>
+      </div>
+      <div class="card rv" id="boardCard">
+        <div class="bhead"><span class="label" id="boardMonth">This month</span></div>
+        <div id="lb"></div>
+        <p class="fine" style="margin-top:10px">Not on the board? Your college joins the moment its first student signs up.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" id="faq">
+    <div class="sechead"><span class="label">Questions</span><h2 class="split">Before you sign up</h2></div>
+    <div class="faq">
+      <details class="rv" data-cur="OPEN"><summary>Is it free?</summary><p>Yes. Joining the waitlist and using Bunk3d as a student costs nothing.</p></details>
+      <details class="rv" data-cur="OPEN"><summary>Who can join?</summary><p>Any current college student. We verify your college when you sign up in the app, with your college email, campus login or student ID.</p></details>
+      <details class="rv" data-cur="OPEN"><summary>When does it launch?</summary><p>We're opening campus by campus, and the waitlist gets in before anyone else. We'll message you the day your campus opens.</p></details>
+      <details class="rv" data-cur="OPEN"><summary>Can my college see what I post?</summary><p>No. Bunk3d is not an official college portal. Your college can't see your account, and anonymous posts hide your name from everyone.</p></details>
+      <details class="rv" data-cur="OPEN"><summary>Is this a dating app?</summary><p>No. Spark is for finding friends, study partners, teammates and plans.</p></details>
+      <details class="rv" data-cur="OPEN"><summary>What do you do with my email?</summary><p>We use it to tell you about launch and your campus count. We don't sell it or share it with brands.</p></details>
+      <details class="rv" data-cur="OPEN"><summary>Do gigs pay real money?</summary><p>Paid gigs show the pay terms before you apply, and approved earnings go to your UPI. Pay depends on the gig. We never promise a fixed income.</p></details>
+      <details class="rv" data-cur="OPEN"><summary>Do I have to play the game?</summary><p>No. There's a skip button under the start button. The game is just the fun way in.</p></details>
+    </div>
+  </section>
+
+  <section class="s" id="follow" style="border-top:0;padding-top:8px">
+    <div class="follow rv">
+      <span class="orbit" aria-hidden="true"></span>
+      <div style="position:relative"><h2 class="split">Watch the drop happen</h2><p>Launch dates, giveaways, which colleges hit 500, and first looks at the classified feature land on our socials first.</p></div>
+      <div class="socials" id="socials"></div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<div class="wrap">
+  <footer>
+    <div class="giant" id="giant" aria-label="Bunk3d"><span style="--i:0">b</span><span style="--i:1">u</span><span style="--i:2">n</span><span style="--i:3">k</span><span class="three" style="--i:4">3</span><span style="--i:5">d</span></div>
+    <div class="frow"><span>college happens outside class</span><span>India · <b id="ist2">--:--</b> IST</span><span>Not affiliated with any college</span><a href="#play" data-roll>Back to top ↑</a></div>
+  </footer>
+</div>
+
+<div id="wipe" aria-hidden="true"><p id="wipeSub">ESCAPED IN 0.0s</p><h2>YOU<br>BUNKED.</h2><p>SIGN-UP UNLOCKED</p></div>
+<canvas id="confetti" hidden></canvas>
+<div id="cue" aria-hidden="true"><span class="cue-track"><i></i></span><span>Keep scrolling</span></div>
+<div id="cur" aria-hidden="true"><span id="curTxt"></span></div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
