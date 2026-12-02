@@ -15,7 +15,7 @@ export const CONFIG = {
   /** Bump when the consent wording changes. The server rejects unknown versions. */
   CONSENT_VERSION: "2026-10-v2-18plus",
   SOCIALS: [
-    { name: "Instagram", handle: "@bunk3d", url: env.VITE_INSTAGRAM_URL || "https://instagram.com/bunk3d" },
+    { name: "Instagram", handle: "@bunk3d.app", url: env.VITE_INSTAGRAM_URL || "https://www.instagram.com/bunk3d.app/" },
     { name: "YouTube", handle: "@bunk3d", url: env.VITE_YOUTUBE_URL || "https://youtube.com/@bunk3d" },
     { name: "LinkedIn", handle: "Bunk3d", url: env.VITE_LINKEDIN_URL || "https://linkedin.com/company/bunk3d" },
     { name: "X", handle: "@bunk3d", url: env.VITE_X_URL || "https://x.com/bunk3d" },

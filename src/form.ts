@@ -1,4 +1,4 @@
-import { ApiError, fetchColleges, postSignup, verifyOtp, type SignupPayload, type SignupResult } from "./api";
+import { ApiError, fetchColleges, postSignup, type SignupPayload, type SignupResult } from "./api";
 import { track } from "./analytics";
 import { CONFIG } from "./config";
 import { loadBoard, setMine, standing } from "./leaderboard";
@@ -8,8 +8,8 @@ import { confetti, sfx } from "./ui";
 import { $, clamp, esc, fmt, store, toast } from "./util";
 
 const steps = [...document.querySelectorAll<HTMLElement>(".step")];
-/* Steps 0-5 are questions, 6 is contact + consent (sends the OTP), 7 is the OTP check. */
-const CONTACT_STEP = 6, OTP_STEP = 7, NSTEPS = steps.length, SHOWN = CONTACT_STEP + 1;
+/* Steps 0-5 are questions, 6 is contact + consent, which submits. */
+const CONTACT_STEP = 6, NSTEPS = steps.length;
 
 /* ---------- validation: mirrored server-side in supabase/functions/_shared/validate.ts ---------- */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -35,8 +35,8 @@ function showErr(msg: string, step = F.step) {
 function goStep(n: number, back?: boolean) {
   F.step = clamp(n, 0, NSTEPS - 1);
   steps.forEach((s, i) => { s.classList.toggle("on", i === F.step); s.classList.toggle("backwards", !!back); });
-  $("stepLbl").textContent = F.step === OTP_STEP ? "Last check · verify" : `Admission form · ${F.step + 1} / ${SHOWN}`;
-  $("fprog").style.width = (Math.min(F.step + 1, SHOWN) / SHOWN * 100) + "%";
+  $("stepLbl").textContent = `Admission form · ${F.step + 1} / ${NSTEPS}`;
+  $("fprog").style.width = ((F.step + 1) / NSTEPS * 100) + "%";
   $("backBtn").hidden = F.step === 0;
   $("err").hidden = true;
   const inp = steps[F.step].querySelector<HTMLInputElement>("input:not([type=file])");
@@ -115,9 +115,6 @@ function errorMessage(err: unknown): string {
   const e = err instanceof ApiError ? err : null;
   switch (e?.code) {
     case "validation": return e.message && e.message !== "validation" ? e.message : "Something in the form needs another look.";
-    case "otp_invalid": return "That code isn't right, or it has expired. Check it or tap “Send a new code”.";
-    case "otp_send_failed": return "We couldn't send your code. Check the email address and try again.";
-    case "no_signup": return "We couldn't find that sign-up. Go back and start again.";
     case "captcha": return "We couldn't confirm you're a person. Give it another go.";
     case "rate_limited": return "Too many tries. Wait a minute, then try again.";
     case "not_configured": return "Sign-ups aren't open yet. Check back soon.";
@@ -125,7 +122,7 @@ function errorMessage(err: unknown): string {
   }
 }
 
-/* ---------- finish: show the done state for a verified sign-up ---------- */
+/* ---------- finish: show the done state ---------- */
 function finish(res: SignupResult, already: boolean) {
   const answers = { name: F.name, college: F.college, spot: F.spot, role: F.role, deadline: F.deadline, fest: F.fest, year: F.year };
   const me = { name: F.name, college: F.college, collegeName: res.college_name ?? F.college, ref: res.ref_code, answers };
@@ -142,21 +139,6 @@ function addCollegeOption(name: string) {
   if (![...dl.children].some(o => (o as HTMLOptionElement).value.toLowerCase() === name.toLowerCase())) dl.insertAdjacentHTML("beforeend", `<option value="${esc(name)}"></option>`);
 }
 
-let pendingPayload: SignupPayload | null = null, pendingContact = "";
-
-function otpStep(sentTo: string) {
-  $("otpSent").textContent = `Sent to ${sentTo}.`;
-  $<HTMLInputElement>("otp").value = "";
-  goStep(OTP_STEP);
-}
-
-async function sendCode(): Promise<boolean> {
-  const res = await postSignup(pendingPayload!);
-  if (res.status === "done") { finish(res, true); return false; }
-  otpStep(res.sent_to);
-  return true;
-}
-
 async function submitContact() {
   for (let n = 0; n < CONTACT_STEP; n++) { const m = check(n); if (m) { goStep(n); showErr(m, n); return; } }
   const contact = $<HTMLInputElement>("contact").value.trim();
@@ -165,41 +147,22 @@ async function submitContact() {
   if (CONFIG.TURNSTILE_SITEKEY && !tsToken) return showErr("One sec, we're checking you're a person. Try again in a moment.");
 
   const best = store.get("b3d-best");
-  pendingContact = contact;
-  pendingPayload = {
+  const payload: SignupPayload = {
     name: F.name, college: F.college, grad_year: +F.year, age: +F.age, spot: F.spot!, role: F.role!, deadline: F.deadline!, fest: F.fest!, contact,
     bunk_time: best ? +best.time.toFixed(1) : null, catches: best ? best.catches : null, skipped_game: !best,
     referred_by: referredBy, consent: true, consent_version: CONFIG.CONSENT_VERSION, turnstile_token: tsToken,
   };
   const btn = $<HTMLButtonElement>("submit");
-  btn.disabled = true; btn.textContent = "Sending your code…";
-  try { await sendCode(); }
+  btn.disabled = true; btn.textContent = "Saving your spot…";
+  try { const res = await postSignup(payload); finish(res, res.already); }
   catch (err) { showErr(errorMessage(err)); resetTurnstile(); }
-  finally { btn.disabled = false; btn.textContent = "Send my code →"; }
-}
-
-async function submitOtp() {
-  const code = $<HTMLInputElement>("otp").value.replace(/\D/g, "");
-  if (code.length !== 6) return showErr("Enter the 6-digit code we sent you.");
-  const btn = $<HTMLButtonElement>("verifyBtn");
-  btn.disabled = true; btn.textContent = "Checking…";
-  try { finish(await verifyOtp(pendingContact, code), false); }
-  catch (err) { showErr(errorMessage(err)); }
-  finally { btn.disabled = false; btn.textContent = "Verify and join →"; }
-}
-
-async function resend() {
-  if (!pendingPayload) return;
-  const btn = $<HTMLButtonElement>("resend"); btn.disabled = true;
-  try { pendingPayload.turnstile_token = tsToken; if (await sendCode()) toast("New code sent"); }
-  catch (err) { showErr(errorMessage(err)); }
-  finally { setTimeout(() => { btn.disabled = false; }, 30000); }
+  finally { btn.disabled = false; btn.textContent = "Join the waitlist →"; }
 }
 
 function submit(e: Event) {
   e.preventDefault();
   if (F.step < CONTACT_STEP) return next();
-  return F.step === CONTACT_STEP ? submitContact() : submitOtp();
+  return submitContact();
 }
 
 export async function initForm() {
@@ -211,7 +174,6 @@ export async function initForm() {
   $("name").addEventListener("input", e => { F.name = (e.target as HTMLInputElement).value.trim(); refreshMini(); });
   $("college").addEventListener("input", e => { F.college = (e.target as HTMLInputElement).value.trim(); refreshMini(); });
   $("age").addEventListener("input", e => { F.age = (e.target as HTMLInputElement).value.trim(); });
-  $("resend").addEventListener("click", resend);
   $("contact").addEventListener("input", e => { F.contact = (e.target as HTMLInputElement).value.trim(); });
   ["name", "college", "age"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); next(); } }));
   document.querySelectorAll<HTMLElement>(".chips").forEach(group => {

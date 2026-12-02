@@ -15,6 +15,7 @@ export async function freshDb() {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;`);
   await pg.exec(readFileSync(new URL("migrations/20261029000000_init.sql", root), "utf8"));
+  await pg.exec(readFileSync(new URL("migrations/20261202000000_otp_off.sql", root), "utf8"));
   await pg.exec(readFileSync(new URL("seed.sql", root), "utf8"));
   return pg;
 }
@@ -40,6 +41,7 @@ export function dbFor(pg: PGlite): Db & BoardDb & VerifyDb {
       }
     },
     async completeVerification(c) { return (await pg.query<any>("select * from public.complete_verification($1)", [c])).rows[0] ?? null; },
+    async registerSignup(c) { return (await pg.query<any>("select * from public.register_signup($1)", [c])).rows[0] ?? null; },
     standing,
     async top(limit) { return (await pg.query<Standing>("select college, count, rank from leaderboard_current_month order by count desc, college asc limit $1", [limit])).rows; },
   };

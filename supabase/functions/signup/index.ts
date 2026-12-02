@@ -1,12 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { supabaseOtp } from "../_shared/otp.ts";
 import { handleSignup, type Db } from "../_shared/signup.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const sb = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-// OTP calls go through a separate anon client so the service-role client never holds an auth session.
-const authSb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
-
 const db: Db = {
   async recentSignupsFromIp(ipHash, sinceIso) {
     const { count, error } = await sb.from("signups").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", sinceIso);
@@ -34,11 +30,20 @@ const db: Db = {
     if (error.code === "23505") return { ok: false, conflict: /signups_contact_key/.test(error.message + (error.details ?? "")) ? "contact" : "ref_code" };
     throw error;
   },
+  async registerSignup(contact) {
+    const { data, error } = await sb.rpc("register_signup", { p_contact: contact });
+    if (error) throw error;
+    return data?.[0] ?? null;
+  },
+  async standing(collegeId, raw) {
+    const { data, error } = await sb.rpc("college_standing", { p_college_id: collegeId, p_raw: raw });
+    if (error) throw error;
+    return data?.[0] ?? null;
+  },
 };
 
 Deno.serve((req) => handleSignup(req, {
   db,
-  otp: supabaseOtp(authSb),
   fetch,
   env: {
     turnstileSecret: Deno.env.get("TURNSTILE_SECRET_KEY") || undefined,

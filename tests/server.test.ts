@@ -48,51 +48,33 @@ describe("validation (mirror of the client's check())", () => {
   });
 });
 
-describe("sign-up → OTP → verify against the real migration (PGlite)", () => {
+describe("sign-up against the real migration (PGlite)", () => {
   let pg: PGlite, deps: SignupDeps, fake: ReturnType<typeof fakeOtp>, n = 0;
   const call = (path: string, body: unknown, ip = "203.0.113.7") => new Request("https://x.test/" + path, { method: "POST", headers: { "x-forwarded-for": ip, "user-agent": "t" }, body: JSON.stringify(body) });
   const mail = () => `s${++n}@students.example`;
   const signup = async (o: Record<string, unknown> = {}, ip?: string, d = deps) => { const r = await handleSignup(call("signup", good({ contact: mail(), ...o }), ip), d); return { status: r.status, body: await r.json() as any }; };
   const verify = async (contact: string, code = "123456") => { const r = await handleVerify(call("verify", { contact, code }), { db: dbFor(pg), otp: fake.otp }); return { status: r.status, body: await r.json() as any }; };
   /** full happy path for one person */
-  const join = async (o: Record<string, unknown> = {}) => { const contact = mail(); const s = await signup({ contact, ...o }); assert.equal(s.status, 200); const v = await verify(contact); assert.equal(v.status, 200); return { contact, ...v.body }; };
+  const join = async (o: Record<string, unknown> = {}) => { const contact = mail(); const s = await signup({ contact, ...o }); assert.equal(s.status, 200); return { contact, ...s.body }; };
   const count = async (w = "") => (await pg.query<{ n: number }>("select count(*)::int n from signups " + w)).rows[0].n;
   const board = async () => (await dbFor(pg).top(10)).map((r) => [r.college, r.count, r.rank]);
 
   before(async () => {
     pg = await freshDb(); fake = fakeOtp();
-    deps = { db: dbFor(pg), otp: fake.otp, fetch: globalThis.fetch, env: { ipSalt: "salt", rateLimitPerHour: 1000 }, warn: () => {} };
+    deps = { db: dbFor(pg), fetch: globalThis.fetch, env: { ipSalt: "salt", rateLimitPerHour: 1000 }, warn: () => {} };
   });
 
   test("starts empty: no colleges, empty leaderboard", async () => {
     assert.equal((await pg.query("select 1 from colleges")).rows.length, 0); assert.deepEqual(await board(), []);
   });
 
-  test("sign-up sends a code and returns nothing but a masked destination", async () => {
-    const contact = mail(), r = await signup({ contact });
-    assert.equal(r.status, 200); assert.deepEqual(Object.keys(r.body).sort(), ["sent_to", "status"]); assert.equal(r.body.status, "verify");
-    assert.match(r.body.sent_to, /^s•••@students\.example$/); assert.ok(fake.sent.includes(contact));
-    const row = (await pg.query<any>("select * from signups where contact=$1", [contact])).rows[0];
-    assert.equal(row.verified, false); assert.equal(row.age, 19); assert.equal(row.deadline, 2); assert.equal(row.fest, 0);
-    assert.equal(row.college_id, null); assert.match(row.ref_code, /^[A-Z2-9]{8}$/); assert.match(row.ip_hash, /^[0-9a-f]{64}$/); assert.ok(row.consent_at);
-  });
-
-  test("unverified sign-ups don't count and don't create colleges", async () => {
-    assert.deepEqual(await board(), []); assert.equal((await pg.query("select 1 from colleges")).rows.length, 0);
-  });
-
-  test("wrong code: rejected, still unverified", async () => {
-    const contact = mail(); await signup({ contact });
-    const v = await verify(contact, "000000"); assert.equal(v.status, 400); assert.equal(v.body.error, "otp_invalid");
-    assert.equal((await pg.query<any>("select verified from signups where contact=$1", [contact])).rows[0].verified, false);
-    assert.equal((await verify(contact, "12ab56")).body.error, "validation");
-  });
-
-  test("verify: college is created on first verified student, counted, rank 1", async () => {
+  test("sign-up is counted at once, creates the college, and the row stays unverified", async () => {
     const r = await join({ college: "Brand New Institute" });
-    assert.equal(r.already, false); assert.match(r.ref_code, /^[A-Z2-9]{8}$/); assert.equal(r.college_name, "Brand New Institute"); assert.equal(r.college_count, 1); assert.equal(r.rank, 1);
-    assert.deepEqual((await pg.query<any>("select name from colleges")).rows, [{ name: "Brand New Institute" }]);
+    assert.equal(r.status, "done"); assert.equal(r.already, false); assert.match(r.ref_code, /^[A-Z2-9]{8}$/);
+    assert.deepEqual([r.college_name, r.college_count, r.rank], ["Brand New Institute", 1, 1]);
     assert.deepEqual(await board(), [["Brand New Institute", 1, 1]]);
+    const row = (await pg.query<any>("select * from signups where contact=$1", [r.contact])).rows[0];
+    assert.equal(row.verified, false); assert.equal(row.age, 19); assert.ok(row.college_id); assert.match(row.ip_hash, /^[0-9a-f]{64}$/); assert.ok(row.consent_at);
   });
 
   test("another spelling of the same college joins the same row (spaces/punctuation/case folded)", async () => {
@@ -108,27 +90,18 @@ describe("sign-up → OTP → verify against the real migration (PGlite)", () =>
     assert.deepEqual(await board(), [["Brand New Institute", 2, 1], ["Second College of Arts", 1, 2]]);
   });
 
-  test("returning person: new code, then already:true with their original ref code; no second row", async () => {
+  test("returning email (any case): original ref code, no second row, stored college not revealed", async () => {
     const first = await join({ name: "First Person" }); const before = await count();
-    const s = await signup({ contact: ` ${first.contact.toUpperCase()} `, name: "Someone Else", college: "Hijack College" });
-    assert.deepEqual(Object.keys(s.body).sort(), ["sent_to", "status"]); // nothing about the first person leaks before the code
-    const v = await verify(first.contact);
-    assert.equal(v.body.already, true); assert.equal(v.body.ref_code, first.ref_code); assert.equal(await count(), before);
+    const again = await signup({ contact: ` ${first.contact.toUpperCase()} `, name: "Someone Else", college: "Hijack College" });
+    assert.equal(again.body.already, true); assert.equal(again.body.ref_code, first.ref_code); assert.equal(again.body.college_name, null);
+    assert.equal(await count(), before);
     assert.equal((await pg.query("select 1 from colleges where name='Hijack College'")).rows.length, 0);
   });
 
-  test("email works the same way, case-insensitively", async () => {
-    const a = await signup({ contact: "Dup@Example.com" }); assert.equal(a.body.sent_to, "d•••@example.com");
-    const v1 = await verify("DUP@example.com"); assert.equal(v1.body.already, false);
-    await signup({ contact: "dup@example.COM" }); const v2 = await verify("dup@example.com");
-    assert.equal(v2.body.already, true); assert.equal(v2.body.ref_code, v1.body.ref_code);
-  });
-
-  test("verify without a sign-up is a 404, without a code is rejected", async () => {
-    fake.sent.push("+919000000001"); // pretend a code was sent but no row exists
-    assert.equal((await verify("9000000001")).status, 404);
-    assert.equal((await handleVerify(call("verify", { contact: "9000000001" }), { db: dbFor(pg), otp: fake.otp })).status, 400);
-    assert.equal((await handleVerify(new Request("https://x.test", { method: "GET" }), { db: dbFor(pg), otp: fake.otp })).status, 405);
+  test("parked verify function: bad code rejected, unknown contact is a 404", async () => {
+    fake.sent.push("nobody@students.example");
+    assert.equal((await verify("nobody@students.example", "000000")).body.error, "otp_invalid");
+    assert.equal((await verify("nobody@students.example")).status, 404);
   });
 
   test("referral: valid code stored (case-insensitive), unknown ignored", async () => {
@@ -139,27 +112,20 @@ describe("sign-up → OTP → verify against the real migration (PGlite)", () =>
 
   test("college email domain attributes a sign-up when the typed name is unknown", async () => {
     const id = (await pg.query<any>("insert into colleges (name, email_domains) values ('Domain College','{dc.edu.in}') returning id")).rows[0].id;
-    await signup({ contact: "stu@dc.edu.in", college: "totally different text" }); const v = await verify("stu@dc.edu.in");
+    const v = await signup({ contact: "stu@dc.edu.in", college: "totally different text" });
     assert.equal(v.body.college_name, "Domain College");
     assert.equal((await pg.query<any>("select college_id from signups where contact='stu@dc.edu.in'")).rows[0].college_id, id);
   });
 
-  test("under-18, no consent, bad JSON, oversize, wrong method: rejected before the DB or OTP", async () => {
-    const before = await count(), sentBefore = fake.sent.length;
+  test("under-18, no consent, bad JSON, oversize, wrong method: rejected before the DB", async () => {
+    const before = await count();
     const u = await signup({ age: 17 }); assert.equal(u.status, 400); assert.match(u.body.message, /18 and above/);
     assert.equal((await signup({ consent: false })).status, 400);
     assert.equal((await signup({ contact: "nope" })).body.error, "validation");
     assert.equal((await handleSignup(new Request("https://x.test", { method: "POST", body: "{oops" }), deps)).status, 400);
     assert.equal((await handleSignup(new Request("https://x.test", { method: "POST", body: "x".repeat(5000) }), deps)).status, 413);
     assert.equal((await handleSignup(new Request("https://x.test", { method: "GET" }), deps)).status, 405);
-    assert.equal(await count(), before); assert.equal(fake.sent.length, sentBefore);
-  });
-
-  test("OTP provider problems surface as distinct errors", async () => {
-    fake.state.failWith = "sms_unavailable"; assert.deepEqual((await signup()).body.error, "sms_unavailable");
-    fake.state.failWith = "rate_limited"; const r = await signup(); assert.equal(r.status, 429); assert.equal(r.body.error, "rate_limited");
-    fake.state.failWith = "failed"; assert.equal((await signup()).body.error, "otp_send_failed");
-    fake.state.failWith = null;
+    assert.equal(await count(), before);
   });
 
   test("rate limit per ip_hash", async () => {
@@ -179,7 +145,7 @@ describe("sign-up → OTP → verify against the real migration (PGlite)", () =>
     assert.match(calls.at(-1)!, /secret=s3cret&response=tok&remoteip=203\.0\.113\.7/);
   });
 
-  test("leaderboard: IST calendar month, flagged excluded, unverified excluded by default", async () => {
+  test("leaderboard: IST calendar month, flagged excluded, unverified counted unless require_verified is on", async () => {
     const fresh = await freshDb(), db = dbFor(fresh);
     await fresh.exec("insert into colleges (name) values ('Atria University')");
     const ist = new Date(Date.now() + 19800000);
@@ -191,11 +157,11 @@ describe("sign-up → OTP → verify against the real migration (PGlite)", () =>
     await ins(1, startUtc - 1000);                   // 23:59:59 IST last month: not counted
     await ins(2, startUtc + 1000);                   // 00:00:01 IST on the 1st: counted
     await ins(3, startUtc + 2000, "flagged=true");   // flagged (and unverified): not counted
-    await ins(4, startUtc + 3000, "verified=false"); // unverified: not counted
+    await ins(4, startUtc + 3000, "verified=false"); // unverified: counted while OTP is off
     await ins(5, startUtc + 4000);
-    assert.deepEqual((await db.top(10)).map((r) => [r.college, r.count, r.rank]), [["Atria University", 2, 1]]);
-    await fresh.exec("update settings set value='false'::jsonb where key='require_verified'");
-    assert.equal((await db.top(10))[0].count, 3);
+    assert.deepEqual((await db.top(10)).map((r) => [r.college, r.count, r.rank]), [["Atria University", 3, 1]]);
+    await fresh.exec("update settings set value='true'::jsonb where key='require_verified'");
+    assert.equal((await db.top(10))[0].count, 2);
   });
 
   test("GET /leaderboard: top 10 + requested college, goal, month, empty state, caching", async () => {
@@ -217,7 +183,7 @@ describe("sign-up → OTP → verify against the real migration (PGlite)", () =>
       assert.equal(await as(role, "select name from colleges"), "ok");
       for (const sql of ["select * from colleges", "select aliases from colleges", "select email_domains from colleges", "select * from signups", "select id from signups", "select * from leaderboard_current_month", "select * from unmatched_colleges", "select * from settings",
         "insert into signups (name,contact_type,contact,college_raw,ref_code,consent_at,consent_version,age) values ('a','email','z@z.in','x','ABCD1234',now(),'v',20)",
-        "insert into colleges (name) values ('Injected')", "update colleges set name='x'", "delete from signups", "select public.match_college('x', null)", "select * from public.college_standing(null,'x')", "select public.rematch_signups()", "select * from public.complete_verification('+919876543210')"])
+        "insert into colleges (name) values ('Injected')", "update colleges set name='x'", "delete from signups", "select public.match_college('x', null)", "select * from public.college_standing(null,'x')", "select public.rematch_signups()", "select * from public.register_signup('a@b.in')", "select * from public.complete_verification('+919876543210')"])
         assert.equal(await as(role, sql), "denied", `${role}: ${sql}`);
     }
     assert.equal(await as("service_role", "select count(*) from signups"), "ok");

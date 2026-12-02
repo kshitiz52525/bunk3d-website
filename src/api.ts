@@ -22,17 +22,12 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-/** "verify": an OTP was sent and the sign-up isn't counted yet. "done": this contact is already verified. */
-export type SignupResponse = ({ status: "verify"; sent_to: string }) | (SignupResult & { status: "done" });
 const post = (path: string, body: unknown) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-export const postSignup = (p: SignupPayload) => call<SignupResponse>("signup", post("signup", p));
-/** Confirms the 6-digit code; only now does the sign-up count toward the college's 500. */
-export const verifyOtp = (contact: string, code: string) => call<SignupResult>("verify", post("verify", { contact, code }));
-
+export const postSignup = (p: SignupPayload) => call<SignupResult>("signup", post("signup", p));
 export const fetchBoard = (college?: string) =>
   call<BoardData>("leaderboard" + (college ? `?college=${encodeURIComponent(college)}` : ""));
 
-/** Names for the datalist: every college that has a verified sign-up, so it starts empty and grows. */
+/** Names for the datalist: every college that has a sign-up, so it starts empty and grows. */
 export async function fetchColleges(): Promise<string[]> {
   if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return [];
   try {

@@ -49,10 +49,9 @@ supabase functions deploy signup verify leaderboard --use-api --no-verify-jwt
 supabase config push                      # Auth settings in supabase/config.toml
 ```
 
-Flow: `/signup` stores the row **unverified** and sends a code through Supabase Auth → `/verify` checks the code, creates the
-college if it's new, marks the row verified and returns the ref code and standing. Only verified rows count (`settings.require_verified`).
-Ref codes and standings are never returned by `/signup`, so knowing someone's phone/email reveals nothing.
-Colleges start empty and are created on the first verified student; `colleges.name` is the dropdown source.
+Flow: `/signup` stores the row, attaches or creates the college, and returns the ref code and standing. **OTP verification is
+off for now**, so every unflagged row counts (`settings.require_verified = false`) and emails are not proven to be real.
+A repeat email gets its ref code back but not the stored college.
 
 | Secret | Default | Meaning |
 | --- | --- | --- |
@@ -61,19 +60,16 @@ Colleges start empty and are created on the first verified student; `colleges.na
 | `SIGNUP_RATE_LIMIT` | 25 | New sign-ups per `ip_hash` per hour. |
 | `ALLOWED_ORIGINS` | `*` | CORS allow-list. Set to the site URL once it exists. |
 
-**Email codes (Resend), still to be switched on.** Sign-up is email-only; there is no SMS provider yet.
-
-1. In Resend, add the domain `bunk3d.in` and create the DNS records it shows at the registrar. Wait for "Verified".
-2. Create a Resend API key.
-3. Push the Auth settings, then redeploy the functions:
+**Apply the OTP-off change**, then deploy the site:
 
 ```bash
-read -s RESEND_API_KEY && export RESEND_API_KEY
-supabase config push                      # review the diff before confirming
-supabase functions deploy signup verify --use-api --no-verify-jwt
+supabase db push --linked
+supabase functions deploy signup --use-api --no-verify-jwt
 ```
 
-4. Deploy the site, then do one real sign-up. Check your Resend plan's daily send limit against expected sign-ups.
+**Bringing OTP back:** the `verify` function, `_shared/otp.ts`, the email template and the Resend settings in
+`supabase/config.toml` are kept. Restore the OTP step in `/signup` and the form from git history, set `require_verified`
+to true, verify `bunk3d.in` in Resend and run `supabase config push` with `RESEND_API_KEY` set.
 
 ## Deploy the site
 
@@ -84,8 +80,8 @@ Create a Turnstile widget for the domain and put its **site key** in `VITE_TURNS
 ## How the race is counted
 
 - `leaderboard_current_month` counts sign-ups created in the current **IST calendar month**, `flagged = false`.
-- `settings.require_verified` (default `false`): flip to `true` and only `verified = true` rows count.
-  Nothing sets `verified` yet, there is no OTP flow, so don't flip it until one exists.
+- `settings.require_verified` (currently `false`): flip to `true` and only `verified = true` rows count.
+  OTP is off, so don't flip it until it is back.
 - College matching: the typed name is folded (case, spaces, punctuation) and matched against `colleges.name` / `aliases`,
   then against the sign-up's email domain vs `colleges.email_domains`. Unmatched names still count under what was typed
   (spellings folded together). Weekly: `select * from unmatched_colleges;`, add colleges/aliases, then `select public.rematch_signups();`.
