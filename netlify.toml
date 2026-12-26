@@ -8,3 +8,6 @@
   # Public: shipped in the page. Overrides any value set in the Netlify UI.
   # VITE_SUPABASE_ANON_KEY and VITE_PRIVACY_EMAIL are also required; those are set in the Netlify UI.
   VITE_SUPABASE_URL = "https://mncndqbthzwusxwbcapk.supabase.co"
+  # These two are public URLs that also appear in the repo and the built page, so Netlify's secret scan must skip them.
+  # Never list a real secret here.
+  SECRETS_SCAN_OMIT_KEYS = "VITE_SITE_URL,VITE_SUPABASE_URL"
