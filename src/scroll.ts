@@ -44,10 +44,10 @@ export function initScroll() {
   scrs = [...document.querySelectorAll<HTMLElement>(".scr")];
   renderDay(0);
 
-  /* scroll cue: stays fixed the whole way down, and only goes away once there's (almost) nothing left to scroll */
+  /* scroll cue: hidden while the game or form is on screen (it covered their buttons), then stays until there's (almost) nothing left to scroll */
   const onScroll = () => {
     const left = document.documentElement.scrollHeight - innerHeight - scrollY;
-    $("cue").classList.toggle("gone", left < 160);
+    $("cue").classList.toggle("gone", left < 160 || $("play").getBoundingClientRect().bottom > 0);
   };
   addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); onScroll();
 
