@@ -5,3 +5,6 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Public: shipped in the page. Overrides any value set in the Netlify UI.
+  # VITE_SUPABASE_ANON_KEY and VITE_PRIVACY_EMAIL are also required; those are set in the Netlify UI.
+  VITE_SUPABASE_URL = "https://mncndqbthzwusxwbcapk.supabase.co"

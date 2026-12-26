@@ -17,7 +17,7 @@ function checkEnv(env: Record<string, string>) {
 export default defineConfig(({ mode, command, isPreview }) => {
   const env = loadEnv(mode, ".", "VITE_");
   if (command === "build" && !isPreview) checkEnv(env);
-  const site = (env.VITE_SITE_URL || "https://bunk3d.in").replace(/\/+$/, "");
+  const site = (env.VITE_SITE_URL || "https://bunk3d.com").replace(/\/+$/, "");
   const uses: Record<string, unknown> = { TURNSTILE: env.VITE_TURNSTILE_SITEKEY, PLAUSIBLE: env.VITE_PLAUSIBLE_DOMAIN };
   return {
     // %VITE_SITE_URL% is used for canonical and OG tags; default it so they are never literal.

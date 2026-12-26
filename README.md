@@ -76,7 +76,7 @@ to true, verify `bunk3d.in` in Resend and run `supabase config push` with `RESEN
 
 Do these in order. The site only works against the OTP-off backend, so step 1 comes first.
 
-**Domain:** on 26 December 2026 `bunk3d.in` did not resolve and the .in registry had no record of it. Register it and point it at the host,
+**Domain:** `bunk3d.com`. On 26 December 2026 it was registered but still showed a parking page. Connect it to the host,
 or set `VITE_SITE_URL` to the address you do use. Invite links, story cards and link previews all use that address.
 
 1. **Backend:** run the two commands under "Apply the OTP-off change" above, if that hasn't been done.
@@ -86,7 +86,7 @@ or set `VITE_SITE_URL` to the address you do use. Invite links, story cards and 
    deploy, and don't mark the `VITE_*` ones as secret: they ship in the page, and Netlify's secret scan would fail the build.
    If you add another third-party script or API, add its host to the Content-Security-Policy in **both** files.
 3. **Build variables** on the host (public by design): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and
-   `VITE_PRIVACY_EMAIL` are required, and a CI build fails without them. Set `VITE_SITE_URL` too, unless the site is at `https://bunk3d.in`.
+   `VITE_PRIVACY_EMAIL` are required, and a CI build fails without them. On Netlify, `netlify.toml` already sets `VITE_SUPABASE_URL`. Set `VITE_SITE_URL` too, unless the site is at `https://bunk3d.com`.
 4. **Bot check:** create a Turnstile widget for the domain. Put the site key in `VITE_TURNSTILE_SITEKEY` and redeploy the site,
    *then* set `TURNSTILE_SECRET_KEY` on Supabase. The other way round rejects every sign-up until the site is redeployed.
 5. **Rate limit:** `SIGNUP_RATE_LIMIT` is 25 sign-ups an hour per IP address. Students on one campus Wi-Fi often share an address,
@@ -131,7 +131,7 @@ Verified here:
    update it whenever the form, database or third parties change. It promises that someone answers `VITE_PRIVACY_EMAIL`.
    The checkbox is an 18+ self-declaration ("I confirm I'm 18 or older."), not proof of age, and does not mention use of the data.
 2. **What counts toward 500** (open decision 2): currently every unique, unflagged contact. Needs OTP verification to be stronger.
-3. **Domain and handles** (decision 3): The domain is `bunk3d.in`; `@bunk3d` handles are placeholders (`VITE_SITE_URL`, `VITE_*_URL`).
+3. **Domain and handles** (decision 3): The domain is `bunk3d.com`; `@bunk3d` handles are placeholders (`VITE_SITE_URL`, `VITE_*_URL`).
    Set `VITE_SITE_URL` to wherever the site is hosted before sharing links (OG tags, invite links and the card footer use it).
 4. **College list** (decision 6): starts empty and grows as students sign up. Add `aliases` and `email_domains` in `colleges` by hand.
 5. **Scroll-lit statement contrast.** The unlit words are `#34343C` on `#0D0D0F` (1.6:1) by design and are the only remaining

@@ -4,7 +4,7 @@ const trim = (s: string | undefined) => (s || "").replace(/\/+$/, "");
 const SUPABASE_URL = trim(env.VITE_SUPABASE_URL);
 
 export const CONFIG = {
-  SITE_URL: trim(env.VITE_SITE_URL) || "https://bunk3d.in",
+  SITE_URL: trim(env.VITE_SITE_URL) || "https://bunk3d.com",
   GOAL: 500,
   SUPABASE_URL,
   SUPABASE_ANON_KEY: (env.VITE_SUPABASE_ANON_KEY as string | undefined) || "",
