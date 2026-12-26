@@ -19,7 +19,7 @@ src/
 privacy.html                   privacy notice (contact address from VITE_PRIVACY_EMAIL)
 supabase/
   migrations/…_init.sql        tables, RLS, leaderboard view, college matching, admin helpers
-  seed.sql                     launch colleges + aliases
+  seed.sql                     empty on purpose: colleges are created as students sign up
   functions/signup             POST  → { ref_code, college_name, college_count, rank, already }
   functions/leaderboard        GET   → { goal, month, rows (top 10), mine }
   functions/_shared/           validation + handlers (tested under Node)
@@ -76,9 +76,14 @@ to true, verify `bunk3d.in` in Resend and run `supabase config push` with `RESEN
 
 Do these in order. The site only works against the OTP-off backend, so step 1 comes first.
 
+**Domain:** on 26 December 2026 `bunk3d.in` did not resolve and the .in registry had no record of it. Register it and point it at the host,
+or set `VITE_SITE_URL` to the address you do use. Invite links, story cards and link previews all use that address.
+
 1. **Backend:** run the two commands under "Apply the OTP-off change" above, if that hasn't been done.
 2. **Host:** Cloudflare Pages, Vercel or Netlify. Build command `npm run build`, output `dist`, Node 22.18 or newer.
    Security and cache headers come from `public/_headers` (Cloudflare, Netlify) or `vercel.json` (Vercel).
+   On Netlify, import the GitHub repo and `netlify.toml` fills in the build settings. Add the variables from step 3 before the first
+   deploy, and don't mark the `VITE_*` ones as secret: they ship in the page, and Netlify's secret scan would fail the build.
    If you add another third-party script or API, add its host to the Content-Security-Policy in **both** files.
 3. **Build variables** on the host (public by design): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and
    `VITE_PRIVACY_EMAIL` are required, and a CI build fails without them. Set `VITE_SITE_URL` too, unless the site is at `https://bunk3d.in`.
@@ -112,8 +117,8 @@ Verified here:
 - Lighthouse mobile on the production build: Performance 99, Accessibility 95, Best Practices 100, SEO 100.
 
 **Not** verified:
-- The two `index.ts` Edge Function entry points were never run under Deno/Supabase (no CLI or Docker here). They are thin
-  adapters over the tested handlers, but do a real `supabase functions deploy` and one live sign-up before launch.
+- The deployed `leaderboard` function returns real counts and `signup` rejects an empty form (checked 26 December 2026). Whether the
+  OTP-off version of `signup` and the latest migration are live was not checked, so do one real sign-up before launch.
 - Nothing has run on a real phone: iOS Safari long-press on the hold button, the share sheet, the photo picker, pinned-day
   scroll depth. See the QA checklist in the handoff.
 - Turnstile with a real site key, and Plausible, have not been exercised.
@@ -128,7 +133,7 @@ Verified here:
 2. **What counts toward 500** (open decision 2): currently every unique, unflagged contact. Needs OTP verification to be stronger.
 3. **Domain and handles** (decision 3): The domain is `bunk3d.in`; `@bunk3d` handles are placeholders (`VITE_SITE_URL`, `VITE_*_URL`).
    Set `VITE_SITE_URL` to wherever the site is hosted before sharing links (OG tags, invite links and the card footer use it).
-4. **College list** (decision 6): `seed.sql` uses the prototype's 15 colleges; `email_domains` are empty on purpose (not guessed).
+4. **College list** (decision 6): starts empty and grows as students sign up. Add `aliases` and `email_domains` in `colleges` by hand.
 5. **Scroll-lit statement contrast.** The unlit words are `#34343C` on `#0D0D0F` (1.6:1) by design and are the only remaining
    Lighthouse contrast failure. Everything is lit with reduced motion. Left as approved; lightening the dim colour would clear it.
 6. **Analytics:** Plausible (cookieless) is wired for all events in the handoff; swap `src/analytics.ts` if PostHog is preferred.

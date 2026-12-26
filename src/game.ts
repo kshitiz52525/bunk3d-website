@@ -61,7 +61,7 @@ function gameLoop(ts: number) {
     G.prog = Math.min(1, G.prog + dt * .17);
     G.stepT -= dt; if (G.stepT <= 0) { sfx.step(); G.stepT = .24; }
     G.trailT -= dt; if (G.trailT <= 0) { G.trailT = .12; const t = document.createElement("span"); t.className = "trail"; t.style.left = (6 + G.prog * 80) + "%"; stage.append(t); setTimeout(() => t.remove(), 1000); }
-    if (G.prof === "front" && G.grace <= 0) caught();
+    if (G.prof === "front" && G.grace <= 0 && G.prog < 1) caught(); // at the door already: that's a win
   }
   if (G.prog >= 1) win(false);
   drawPlayer();
@@ -160,6 +160,12 @@ export function showUnlocked(run: { time: number | null; catches: number } | nul
   const me = store.get("b3d-signup"); if (me) showDone(me, true);
 }
 
+/** Space only starts the game when the classroom is in view; anywhere else it should scroll the page as usual. */
+function stageOnScreen() {
+  const r = stage.getBoundingClientRect();
+  return r.height > 0 && r.bottom > 0 && r.top < innerHeight;
+}
+
 export function initGame() {
   profEl = $("prof"); playerEl = $("player"); stage = $("stage"); hold = $<HTMLButtonElement>("hold");
 
@@ -182,7 +188,7 @@ export function initGame() {
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => stage.addEventListener(ev, () => { if (G.state === "play") setMoving(false); }));
   addEventListener("keydown", e => {
     if ((e.code === "Space" || e.code === "ArrowRight") && G.state === "play") { e.preventDefault(); if (!e.repeat) setMoving(true); }
-    else if (e.code === "Space" && G.state === "intro" && document.activeElement === document.body) { e.preventDefault(); startGame(); }
+    else if (e.code === "Space" && G.state === "intro" && document.activeElement === document.body && stageOnScreen()) { e.preventDefault(); startGame(); }
   });
   addEventListener("keyup", e => { if (e.code === "Space" || e.code === "ArrowRight") setMoving(false); });
   addEventListener("blur", () => setMoving(false));

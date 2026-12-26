@@ -18,7 +18,7 @@ function check(n: number): string {
   if (n === 0 && !F.name) return "Tell us your name first.";
   if (n === 1 && !F.college) return "Pick your college, or type its full name.";
   if (n === 1 && !F.year) return "Tap your graduation year.";
-  if (n === 1 && !/^\d{1,3}$/.test(F.age)) return "Enter your age.";
+  if (n === 1 && (!/^\d{1,3}$/.test(F.age) || +F.age > 99)) return "Enter your age.";
   if (n === 1 && +F.age < 18) return "Bunk3d sign-ups are for ages 18 and above.";
   if (n === 2 && F.spot == null) return "Pick one. Be honest.";
   if (n === 3 && F.role == null) return "Pick your role.";
@@ -116,7 +116,7 @@ function errorMessage(err: unknown): string {
   switch (e?.code) {
     case "validation": return e.message && e.message !== "validation" ? e.message : "Something in the form needs another look.";
     case "captcha": return "We couldn't confirm you're a person. Give it another go.";
-    case "rate_limited": return "Too many tries. Wait a minute, then try again.";
+    case "rate_limited": return "Too much traffic from your network. Campus wifi, we see you. Hang on while we try to bunk the wifi, or switch to mobile data and go again.";
     case "not_configured": return "Sign-ups aren't open yet. Check back soon.";
     default: return "We couldn't save your spot. Check your connection and try again.";
   }
