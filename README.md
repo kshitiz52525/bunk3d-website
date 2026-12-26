@@ -10,7 +10,7 @@ src/
   main.ts                      boot order
   config.ts  state.ts  util.ts  api.ts  analytics.ts
   game.ts                      "Bunk this class" + unlocked hero
-  form.ts                      5-step form, consent, Turnstile, done state
+  form.ts                      7-step form, consent, Turnstile, done state
   story.ts                     canvas story card, share/save
   scroll.ts                    tapes, lit statement, pinned day, ticket stack (one rAF loop)
   leaderboard.ts               500 race board + IST clocks
@@ -32,7 +32,7 @@ npm i
 cp .env.example .env.local     # fill in VITE_SUPABASE_URL etc.
 npm run dev                    # http://localhost:5173
 npm run build                  # typecheck + production build in dist/
-npm test                       # server logic + SQL against an in-process Postgres (29 tests)
+npm test                       # server logic + SQL against an in-process Postgres (26 tests)
 ```
 
 Without `VITE_SUPABASE_URL` the page still runs, but the board shows "Couldn't load the board" and
@@ -73,9 +73,20 @@ to true, verify `bunk3d.in` in Resend and run `supabase config push` with `RESEN
 
 ## Deploy the site
 
-Any static host (Cloudflare Pages, Vercel, Netlify): build command `npm run build`, output `dist`.
-Set the `VITE_*` variables from `.env.example` in the host's build environment (they are public by design).
-Create a Turnstile widget for the domain and put its **site key** in `VITE_TURNSTILE_SITEKEY`.
+Do these in order. The site only works against the OTP-off backend, so step 1 comes first.
+
+1. **Backend:** run the two commands under "Apply the OTP-off change" above, if that hasn't been done.
+2. **Host:** Cloudflare Pages, Vercel or Netlify. Build command `npm run build`, output `dist`, Node 22.18 or newer.
+   Security and cache headers come from `public/_headers` (Cloudflare, Netlify) or `vercel.json` (Vercel).
+   If you add another third-party script or API, add its host to the Content-Security-Policy in **both** files.
+3. **Build variables** on the host (public by design): `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are required, and
+   a CI build fails without them. Set `VITE_SITE_URL` too, unless the site is at `https://bunk3d.in`.
+4. **Bot check:** create a Turnstile widget for the domain. Put the site key in `VITE_TURNSTILE_SITEKEY` and redeploy the site,
+   *then* set `TURNSTILE_SECRET_KEY` on Supabase. The other way round rejects every sign-up until the site is redeployed.
+5. **Rate limit:** `SIGNUP_RATE_LIMIT` is 25 sign-ups an hour per IP address. Students on one campus Wi-Fi often share an address,
+   so a campus drive will hit it. Raise it once Turnstile is on.
+6. **CORS:** set `ALLOWED_ORIGINS` to the exact site origin(s), comma-separated, including `www` if it is served.
+7. **Smoke test:** make one real sign-up on a phone, check the invite link and the board, then delete the test row and its college.
 
 ## How the race is counted
 
@@ -90,9 +101,9 @@ Create a Turnstile widget for the domain and put its **site key** in `VITE_TURNS
 ## What was verified, and what wasn't
 
 Verified here:
-- `npm test` (21 tests): validation, the real migration, alias matching, duplicate handling, referrals, per-IP rate limit,
+- `npm test` (26 tests): validation, the real migration, alias matching, duplicate handling, referrals, per-IP rate limit,
   Turnstile, IST month boundary, flagged/verified switches, empty state, RLS (anon/authenticated can read only `colleges.name`).
-- Headless Chrome against the dev server with the API mocked: skip + real play-through (Space), all 5 steps, consent gate,
+- Headless Chrome against the dev server with the API mocked: skip + real play-through (Space), all 7 steps, consent gate,
   referral `?ref=` surviving into the payload, done state, board, returning visitor, empty board, 360px (no horizontal scroll),
   no console errors. Story card renders in the self-hosted fonts.
 - Lighthouse mobile on the production build: Performance 99, Accessibility 95, Best Practices 100, SEO 100.
@@ -108,9 +119,9 @@ Verified here:
 
 ## For the owner
 
-1. **Consent wording and DPDP.** The checkbox reads "I'm 18 or older, or a parent or guardian has agreed to me signing up."
-   That is placeholder wording. India's DPDP Act needs *verifiable* parental consent for under-18s; a checkbox is not that.
-   Needs a lawyer's sign-off before launch.
+1. **Privacy notice and DPDP.** The site collects name, email, age and college, and stores a hashed IP and user agent, but has no
+   privacy notice, contact address or deletion route. Add one before launch and have a lawyer check it. The checkbox is an
+   18+ self-declaration ("I confirm I'm 18 or older."), not proof of age, and does not mention use of the data.
 2. **What counts toward 500** (open decision 2): currently every unique, unflagged contact. Needs OTP verification to be stronger.
 3. **Domain and handles** (decision 3): The domain is `bunk3d.in`; `@bunk3d` handles are placeholders (`VITE_SITE_URL`, `VITE_*_URL`).
    Set `VITE_SITE_URL` to wherever the site is hosted before sharing links (OG tags, invite links and the card footer use it).

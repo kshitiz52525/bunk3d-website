@@ -135,6 +135,16 @@ describe("sign-up against the real migration (PGlite)", () => {
     assert.equal(await go("198.51.100.2"), 200);
   });
 
+  test("database failure during the rate-limit check: clean 500 with CORS headers, not a crash", async () => {
+    const broken = { ...deps, db: { ...deps.db, recentSignupsFromIp: async () => { throw new Error("db down"); } } };
+    const err = console.error; console.error = () => {};
+    try {
+      const r = await handleSignup(call("signup", good({ contact: mail() })), broken);
+      assert.equal(r.status, 500); assert.equal(r.headers.get("access-control-allow-origin"), "*");
+      assert.deepEqual(await r.json(), { error: "server" });
+    } finally { console.error = err; }
+  });
+
   test("turnstile: required when a secret is set, verified against Cloudflare", async () => {
     const calls: string[] = [];
     const cf = (ok: boolean) => (async (_u: any, init: any) => { calls.push(String(init.body)); return new Response(JSON.stringify({ success: ok })); }) as typeof fetch;

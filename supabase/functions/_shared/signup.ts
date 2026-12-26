@@ -59,12 +59,13 @@ export async function handleSignup(req: Request, deps: SignupDeps): Promise<Resp
   const ip = clientIp(req);
   const ipHash = ip ? await sha256Hex(env.ipSalt + ip) : null;
   const now = (deps.now ?? (() => new Date()))();
-  if (ipHash && (await db.recentSignupsFromIp(ipHash, new Date(now.getTime() - 3600_000).toISOString())) >= env.rateLimitPerHour) {
-    return out(429, { error: "rate_limited" });
-  }
-  if (!(await turnstileOk(s.turnstile_token, ip, deps))) return out(400, { error: "captcha" });
 
   try {
+    if (ipHash && (await db.recentSignupsFromIp(ipHash, new Date(now.getTime() - 3600_000).toISOString())) >= env.rateLimitPerHour) {
+      return out(429, { error: "rate_limited" });
+    }
+    if (!(await turnstileOk(s.turnstile_token, ip, deps))) return out(400, { error: "captcha" });
+
     const existing = await db.findByContact(s.contact);
     let already = !!existing;
     if (!existing) {

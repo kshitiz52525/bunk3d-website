@@ -183,7 +183,9 @@ export async function initForm() {
       const key = group.dataset.key as "year" | "spot" | "role" | "deadline" | "fest", v = b.dataset.v!;
       if (key === "year") F.year = v; else F[key] = +v;
       refreshMini(true); sfx.beep();
-      if (group.hasAttribute("data-auto")) setTimeout(next, 380);
+      /* Only advance if still on this question: a double tap (or Back) must not skip or error the next one. */
+      const at = F.step;
+      if (group.hasAttribute("data-auto")) setTimeout(() => { if (F.step === at) next(); }, 380);
     });
   });
   $("photo").addEventListener("change", e => {
