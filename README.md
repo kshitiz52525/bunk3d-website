@@ -16,6 +16,7 @@ src/
   leaderboard.ts               500 race board + IST clocks
   ui.ts                        motion toggle, sound, confetti, cursor, reveals
   styles/  fonts/              prototype CSS; self-hosted Unbounded 800 + Inter 500/600/800 (woff2)
+privacy.html                   privacy notice (contact address from VITE_PRIVACY_EMAIL)
 supabase/
   migrations/…_init.sql        tables, RLS, leaderboard view, college matching, admin helpers
   seed.sql                     launch colleges + aliases
@@ -32,7 +33,7 @@ npm i
 cp .env.example .env.local     # fill in VITE_SUPABASE_URL etc.
 npm run dev                    # http://localhost:5173
 npm run build                  # typecheck + production build in dist/
-npm test                       # server logic + SQL against an in-process Postgres (26 tests)
+npm test                       # server logic + SQL against an in-process Postgres (27 tests)
 ```
 
 Without `VITE_SUPABASE_URL` the page still runs, but the board shows "Couldn't load the board" and
@@ -79,8 +80,8 @@ Do these in order. The site only works against the OTP-off backend, so step 1 co
 2. **Host:** Cloudflare Pages, Vercel or Netlify. Build command `npm run build`, output `dist`, Node 22.18 or newer.
    Security and cache headers come from `public/_headers` (Cloudflare, Netlify) or `vercel.json` (Vercel).
    If you add another third-party script or API, add its host to the Content-Security-Policy in **both** files.
-3. **Build variables** on the host (public by design): `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are required, and
-   a CI build fails without them. Set `VITE_SITE_URL` too, unless the site is at `https://bunk3d.in`.
+3. **Build variables** on the host (public by design): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and
+   `VITE_PRIVACY_EMAIL` are required, and a CI build fails without them. Set `VITE_SITE_URL` too, unless the site is at `https://bunk3d.in`.
 4. **Bot check:** create a Turnstile widget for the domain. Put the site key in `VITE_TURNSTILE_SITEKEY` and redeploy the site,
    *then* set `TURNSTILE_SECRET_KEY` on Supabase. The other way round rejects every sign-up until the site is redeployed.
 5. **Rate limit:** `SIGNUP_RATE_LIMIT` is 25 sign-ups an hour per IP address. Students on one campus Wi-Fi often share an address,
@@ -96,12 +97,14 @@ Do these in order. The site only works against the OTP-off backend, so step 1 co
 - College matching: the typed name is folded (case, spaces, punctuation) and matched against `colleges.name` / `aliases`,
   then against the sign-up's email domain vs `colleges.email_domains`. Unmatched names still count under what was typed
   (spellings folded together). Weekly: `select * from unmatched_colleges;`, add colleges/aliases, then `select public.rematch_signups();`.
+- Deletion requests: `delete from signups where contact = 'their@email';` (lowercase). Also delete them under Authentication → Users
+  if they signed up while OTP was on.
 - Moderation: `update signups set flagged = true where …;`.
 
 ## What was verified, and what wasn't
 
 Verified here:
-- `npm test` (26 tests): validation, the real migration, alias matching, duplicate handling, referrals, per-IP rate limit,
+- `npm test` (27 tests): validation, the real migration, alias matching, duplicate handling, referrals, per-IP rate limit,
   Turnstile, IST month boundary, flagged/verified switches, empty state, RLS (anon/authenticated can read only `colleges.name`).
 - Headless Chrome against the dev server with the API mocked: skip + real play-through (Space), all 7 steps, consent gate,
   referral `?ref=` surviving into the payload, done state, board, returning visitor, empty board, 360px (no horizontal scroll),
@@ -119,9 +122,9 @@ Verified here:
 
 ## For the owner
 
-1. **Privacy notice and DPDP.** The site collects name, email, age and college, and stores a hashed IP and user agent, but has no
-   privacy notice, contact address or deletion route. Add one before launch and have a lawyer check it. The checkbox is an
-   18+ self-declaration ("I confirm I'm 18 or older."), not proof of age, and does not mention use of the data.
+1. **Privacy notice and DPDP.** `privacy.html` is a draft written from what the code does. Have a lawyer check it before launch, and
+   update it whenever the form, database or third parties change. It promises that someone answers `VITE_PRIVACY_EMAIL`.
+   The checkbox is an 18+ self-declaration ("I confirm I'm 18 or older."), not proof of age, and does not mention use of the data.
 2. **What counts toward 500** (open decision 2): currently every unique, unflagged contact. Needs OTP verification to be stronger.
 3. **Domain and handles** (decision 3): The domain is `bunk3d.in`; `@bunk3d` handles are placeholders (`VITE_SITE_URL`, `VITE_*_URL`).
    Set `VITE_SITE_URL` to wherever the site is hosted before sharing links (OG tags, invite links and the card footer use it).

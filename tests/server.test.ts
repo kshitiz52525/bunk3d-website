@@ -110,6 +110,13 @@ describe("sign-up against the real migration (PGlite)", () => {
     assert.equal(await ref(b.ref_code), a.ref_code); assert.equal(await ref(c.ref_code), null);
   });
 
+  test("deletion request: a referrer can be deleted, and the people they invited stay", async () => {
+    const a = await join(), b = await join({ referred_by: a.ref_code });
+    await pg.query("delete from signups where contact=$1", [a.contact]);
+    assert.equal(await count(`where contact='${a.contact}'`), 0);
+    assert.equal((await pg.query<any>("select referred_by from signups where contact=$1", [b.contact])).rows[0].referred_by, null);
+  });
+
   test("college email domain attributes a sign-up when the typed name is unknown", async () => {
     const id = (await pg.query<any>("insert into colleges (name, email_domains) values ('Domain College','{dc.edu.in}') returning id")).rows[0].id;
     const v = await signup({ contact: "stu@dc.edu.in", college: "totally different text" });

@@ -16,6 +16,7 @@ export async function freshDb() {
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;`);
   await pg.exec(readFileSync(new URL("migrations/20261029000000_init.sql", root), "utf8"));
   await pg.exec(readFileSync(new URL("migrations/20261202000000_otp_off.sql", root), "utf8"));
+  await pg.exec(readFileSync(new URL("migrations/20261226000000_allow_erasure.sql", root), "utf8"));
   await pg.exec(readFileSync(new URL("seed.sql", root), "utf8"));
   return pg;
 }

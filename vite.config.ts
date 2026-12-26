@@ -1,10 +1,11 @@
 import { defineConfig, loadEnv } from "vite";
 
-/** Without these the page builds fine but every sign-up fails, so a hosted (CI) build must stop instead. */
+/** Without these the page builds fine but sign-ups fail or the privacy page has no contact, so a hosted (CI) build must stop instead. */
 function checkEnv(env: Record<string, string>) {
   const bad: string[] = [];
   if (!/^https:\/\/[^/]+\/?$/.test(env.VITE_SUPABASE_URL || "") || /YOUR-PROJECT/.test(env.VITE_SUPABASE_URL)) bad.push("VITE_SUPABASE_URL");
   if (!env.VITE_SUPABASE_ANON_KEY) bad.push("VITE_SUPABASE_ANON_KEY");
+  if (!/^[^\s@"<>]+@[^\s@"<>]+\.[^\s@"<>]{2,}$/.test(env.VITE_PRIVACY_EMAIL || "")) bad.push("VITE_PRIVACY_EMAIL");
   if (bad.length) {
     const msg = `Missing or placeholder build variables: ${bad.join(", ")}. See .env.example.`;
     if (process.env.CI) throw new Error(msg);
@@ -17,12 +18,21 @@ export default defineConfig(({ mode, command, isPreview }) => {
   const env = loadEnv(mode, ".", "VITE_");
   if (command === "build" && !isPreview) checkEnv(env);
   const site = (env.VITE_SITE_URL || "https://bunk3d.in").replace(/\/+$/, "");
+  const uses: Record<string, unknown> = { TURNSTILE: env.VITE_TURNSTILE_SITEKEY, PLAUSIBLE: env.VITE_PLAUSIBLE_DOMAIN };
   return {
-    // index.html uses %VITE_SITE_URL% for canonical and OG tags; default it so they are never literal.
+    // %VITE_SITE_URL% is used for canonical and OG tags; default it so they are never literal.
+    // privacy.html only names Turnstile and Plausible when this build actually uses them (<!--if:NAME-->).
     plugins: [{
-      name: "site-url-default",
-      transformIndexHtml: { order: "pre", handler: (html: string) => html.replaceAll("%VITE_SITE_URL%", site) },
+      name: "html-values",
+      transformIndexHtml: {
+        order: "pre",
+        handler: (html: string) => html
+          .replace(/<!--if:(\w+)-->([\s\S]*?)<!--\/if-->/g, (_, k: string, body: string) => (uses[k] ? body : ""))
+          .replaceAll("%VITE_SITE_URL%", site)
+          .replaceAll("%SITE_HOST%", site.replace(/^https?:\/\//, ""))
+          .replaceAll("%PRIVACY_EMAIL%", env.VITE_PRIVACY_EMAIL || "[VITE_PRIVACY_EMAIL not set]"),
+      },
     }],
-    build: { target: "es2022", sourcemap: false },
+    build: { target: "es2022", sourcemap: false, rolldownOptions: { input: ["index.html", "privacy.html"] } },
   };
 });
