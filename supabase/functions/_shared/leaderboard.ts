@@ -5,6 +5,7 @@ export interface BoardDb {
   top(limit: number): Promise<Standing[]>;
   matchCollege(raw: string, emailDomain: string | null): Promise<string | null>;
   standing(collegeId: string | null, raw: string): Promise<Standing | null>;
+  position(refCode: string): Promise<{ position: number; invites: number } | null>;
 }
 export interface BoardDeps { db: BoardDb; goal: number; allowedOrigins?: string; now?: () => Date; ttlMs?: number }
 
@@ -17,6 +18,18 @@ export async function handleLeaderboard(req: Request, deps: BoardDeps): Promise<
   const allowed = deps.allowedOrigins;
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req, allowed) });
   if (req.method !== "GET") return json(req, allowed, 405, { error: "method_not_allowed" });
+
+  /* ?ref=CODE: that person's waitlist position and how many friends joined. Never cached, so a new invite shows at once. */
+  const ref = new URL(req.url).searchParams.get("ref");
+  if (ref !== null) {
+    try {
+      const me = /^[A-Za-z0-9]{4,12}$/.test(ref) ? await deps.db.position(ref.toUpperCase()) : null;
+      return json(req, allowed, 200, { me: me ? { position: me.position, invites: me.invites } : null }, { "cache-control": "no-store" });
+    } catch (err) {
+      console.error("position failed", err);
+      return json(req, allowed, 500, { error: "server" });
+    }
+  }
 
   const college = (new URL(req.url).searchParams.get("college") || "").trim().slice(0, 70);
   const now = (deps.now ?? (() => new Date()))(), ttl = deps.ttlMs ?? 60_000;

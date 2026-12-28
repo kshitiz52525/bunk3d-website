@@ -40,6 +40,10 @@
 </header>
 
 <main>
+<!--if:META_PIXEL--><div class="ads" id="adsConsent" role="region" aria-label="Ad cookies" hidden>
+  <p>Can we use Meta's cookies to see if our Instagram ads work? The site works the same either way. <a href="/privacy.html">Privacy</a></p>
+  <div class="btnrow"><button class="btn raised" type="button" data-ads="no">No thanks</button><button class="btn raised" type="button" data-ads="yes">Allow</button></div>
+</div><!--/if-->
 
 <div class="wrap">
   <div id="play">
@@ -176,6 +180,11 @@
           <div class="done" id="done" hidden>
             <span class="okbadge">✓ YOU'RE ON THE LIST</span>
             <h3 id="doneTitle">You're in.</h3>
+            <div class="pos" id="pos" hidden>
+              <b id="posNum"></b>
+              <div><span class="label">Your spot on the waitlist</span><span id="posInvites"></span></div>
+              <p class="fine">Each friend who joins with your link moves you up to 5 spots closer to the front. The front gets in first when your campus opens.</p>
+            </div>
             <div class="story-wrap"><canvas id="story" width="1080" height="1920" aria-label="Your Bunk3d story card"></canvas></div>
             <div class="btnrow">
               <button class="btn lime" id="shareStory" type="button" data-cur="SHARE">Share to your story</button>
@@ -187,7 +196,7 @@
             <p class="fine" id="doneCount"></p>
             <span class="label">Your invite link</span>
             <div class="reflink"><code id="ref"></code><button class="btn raised" id="copy" type="button">Copy</button></div>
-            <div class="btnrow"><a class="btn raised" id="wa" href="#" target="_blank" rel="noopener" data-roll>Share on WhatsApp</a><a class="btn raised" href="#follow" data-roll>Follow Bunk3d</a></div>
+            <div class="btnrow"><a class="btn raised" id="wa" href="https://wa.me/?text=Bunk%20this%20class%20and%20get%20on%20the%20Bunk3d%20waitlist%3A%20https%3A%2F%2F%SITE_HOST%%2F%3Futm_source%3Dwhatsapp%26utm_medium%3Dshare%26utm_campaign%3Dinvite" target="_blank" rel="noopener" data-roll>Share on WhatsApp</a><a class="btn raised" id="followIg" href="https://www.instagram.com/bunk3d.app/" target="_blank" rel="noopener" data-roll>Follow Bunk3d</a></div>
           </div>
         </div>
       </div>
@@ -288,7 +297,7 @@
     <div class="race">
       <div class="clock rv">
         <span class="label" id="clockLabel">Time left this month</span>
-        <div class="clocknums"><div class="cn"><b id="cd">0</b><span>DAYS</span></div><div class="cn"><b id="ch">00</b><span>HRS</span></div><div class="cn"><b id="cm">00</b><span>MIN</span></div></div>
+        <div class="clocknums"><div class="cn"><b id="cd">--</b><span>DAYS</span></div><div class="cn"><b id="ch">--</b><span>HRS</span></div><div class="cn"><b id="cm">--</b><span>MIN</span></div></div>
         <ul class="rules">
           <li>Any college that gets 500 student sign-ups within one calendar month unlocks an offline Bunk3d event on campus.</li>
           <li>We plan and host it with your college clubs, with your college's permission.</li>
@@ -299,7 +308,7 @@
       </div>
       <div class="card rv" id="boardCard">
         <div class="bhead"><span class="label" id="boardMonth">This month</span></div>
-        <div id="lb"></div>
+        <div id="lb"><p class="fine">Loading the board…</p></div>
         <p class="fine" style="margin-top:10px">Not on the board? Your college joins the moment its first student signs up.</p>
       </div>
     </div>
@@ -333,7 +342,7 @@
 <div class="wrap">
   <footer>
     <div class="giant" id="giant" aria-label="Bunk3d"><span style="--i:0">b</span><span style="--i:1">u</span><span style="--i:2">n</span><span style="--i:3">k</span><span class="three" style="--i:4">3</span><span style="--i:5">d</span></div>
-    <div class="frow"><span>college happens outside class</span><span>India · <b id="ist2">--:--</b> IST</span><span>Not affiliated with any college</span><a href="/privacy.html">Privacy</a><a href="#play" data-roll>Back to top ↑</a></div>
+    <div class="frow"><span>college happens outside class</span><span>India · <b id="ist2">--:--</b> IST</span><span>Not affiliated with any college</span><a href="/privacy.html">Privacy</a><!--if:META_PIXEL--><button id="adsChoices" type="button">Ad cookies</button><!--/if--><a href="#play" data-roll>Back to top ↑</a></div>
   </footer>
 </div>
 

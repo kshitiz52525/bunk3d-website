@@ -18,16 +18,16 @@ export default defineConfig(({ mode, command, isPreview }) => {
   const env = loadEnv(mode, ".", "VITE_");
   if (command === "build" && !isPreview) checkEnv(env);
   const site = (env.VITE_SITE_URL || "https://bunk3d.com").replace(/\/+$/, "");
-  const uses: Record<string, unknown> = { TURNSTILE: env.VITE_TURNSTILE_SITEKEY, PLAUSIBLE: env.VITE_PLAUSIBLE_DOMAIN };
+  const uses: Record<string, unknown> = { TURNSTILE: env.VITE_TURNSTILE_SITEKEY, PLAUSIBLE: env.VITE_PLAUSIBLE_DOMAIN, POSTHOG: env.VITE_POSTHOG_KEY, META_PIXEL: env.VITE_META_PIXEL_ID };
   return {
     // %VITE_SITE_URL% is used for canonical and OG tags; default it so they are never literal.
-    // privacy.html only names Turnstile and Plausible when this build actually uses them (<!--if:NAME-->).
+    // privacy.html only names third parties when this build actually uses them (<!--if:NAME-->, <!--ifnot:NAME-->).
     plugins: [{
       name: "html-values",
       transformIndexHtml: {
         order: "pre",
         handler: (html: string) => html
-          .replace(/<!--if:(\w+)-->([\s\S]*?)<!--\/if-->/g, (_, k: string, body: string) => (uses[k] ? body : ""))
+          .replace(/<!--(if|ifnot):(\w+)-->([\s\S]*?)<!--\/if-->/g, (_, op: string, k: string, body: string) => (!!uses[k] === (op === "if") ? body : ""))
           .replaceAll("%VITE_SITE_URL%", site)
           .replaceAll("%SITE_HOST%", site.replace(/^https?:\/\//, ""))
           .replaceAll("%PRIVACY_EMAIL%", env.VITE_PRIVACY_EMAIL || "[VITE_PRIVACY_EMAIL not set]"),

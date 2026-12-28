@@ -21,7 +21,7 @@ supabase/
   migrations/…_init.sql        tables, RLS, leaderboard view, college matching, admin helpers
   seed.sql                     empty on purpose: colleges are created as students sign up
   functions/signup             POST  → { ref_code, college_name, college_count, rank, already }
-  functions/leaderboard        GET   → { goal, month, rows (top 10), mine }
+  functions/leaderboard        GET   → { goal, month, rows (top 10), mine }; ?ref=CODE → { me: position, invites }
   functions/_shared/           validation + handlers (tested under Node)
 tests/                         node --test, runs the real migration in PGlite
 ```
@@ -33,7 +33,7 @@ npm i
 cp .env.example .env.local     # fill in VITE_SUPABASE_URL etc.
 npm run dev                    # http://localhost:5173
 npm run build                  # typecheck + production build in dist/
-npm test                       # server logic + SQL against an in-process Postgres (27 tests)
+npm test                       # server logic + SQL against an in-process Postgres (28 tests)
 ```
 
 Without `VITE_SUPABASE_URL` the page still runs, but the board shows "Couldn't load the board" and
@@ -94,6 +94,36 @@ or set `VITE_SITE_URL` to the address you do use. Invite links, story cards and 
 6. **CORS:** set `ALLOWED_ORIGINS` to the exact site origin(s), comma-separated, including `www` if it is served.
 7. **Smoke test:** make one real sign-up on a phone, check the invite link and the board, then delete the test row and its college.
 
+## Waitlist position, links and analytics
+
+**Position and referral reward.** Position is sign-up order, and every counted friend who joins with your code moves you up to 5 spots
+(`waitlist_position` in `20261228000000_waitlist_position.sql`). The done screen promises that the front of the list gets in first when a
+campus opens, so invite people in that order. The panel stays hidden until this is deployed:
+
+```bash
+supabase db push --linked
+supabase functions deploy leaderboard --use-api --no-verify-jwt
+```
+
+Emails aren't verified while OTP is off, so someone could invent friends to climb. Flag fakes and they stop counting.
+
+**Links you post.** Always tag them. Lowercase, no spaces:
+
+| Where | Link |
+| --- | --- |
+| Instagram bio | `https://bunk3d.com/?utm_source=instagram&utm_medium=bio&utm_campaign=ep1` |
+| Instagram story | `https://bunk3d.com/?utm_source=instagram&utm_medium=story&utm_campaign=ep1` |
+| Instagram reel or DM | `https://bunk3d.com/?utm_source=instagram&utm_medium=reel&utm_campaign=ep1` |
+| WhatsApp groups | `https://bunk3d.com/?utm_source=whatsapp&utm_medium=group&utm_campaign=ep1` |
+| Meta ads | `https://bunk3d.com/?utm_source=instagram&utm_medium=paid&utm_campaign=ep1` |
+
+Change `ep1` for each episode. Links the site makes (copy, WhatsApp, story share) are tagged with `utm_campaign=invite` automatically.
+
+**Analytics.** Set on the host, then redeploy: `VITE_POSTHOG_KEY` (plus `VITE_POSTHOG_HOST=https://us.i.posthog.com` for a US project) and
+`VITE_META_PIXEL_ID`. Each is off while empty. PostHog runs without cookies, autocapture or replay, so form answers are never sent and a
+returning visitor counts as a new one. The pixel sets advertising cookies, so it asks first and only loads on "Allow"; it reports
+`PageView` and `Lead` (a new sign-up). The privacy page updates itself to match what is switched on.
+
 ## How the race is counted
 
 - `leaderboard_current_month` counts sign-ups created in the current **IST calendar month**, `flagged = false`.
@@ -109,7 +139,7 @@ or set `VITE_SITE_URL` to the address you do use. Invite links, story cards and 
 ## What was verified, and what wasn't
 
 Verified here:
-- `npm test` (27 tests): validation, the real migration, alias matching, duplicate handling, referrals, per-IP rate limit,
+- `npm test` (28 tests): validation, the real migration, alias matching, duplicate handling, referrals, per-IP rate limit,
   Turnstile, IST month boundary, flagged/verified switches, empty state, RLS (anon/authenticated can read only `colleges.name`).
 - Headless Chrome against the dev server with the API mocked: skip + real play-through (Space), all 7 steps, consent gate,
   referral `?ref=` surviving into the payload, done state, board, returning visitor, empty board, 360px (no horizontal scroll),
@@ -131,12 +161,12 @@ Verified here:
    update it whenever the form, database or third parties change. It promises that someone answers `VITE_PRIVACY_EMAIL`.
    The checkbox is an 18+ self-declaration ("I confirm I'm 18 or older."), not proof of age, and does not mention use of the data.
 2. **What counts toward 500** (open decision 2): currently every unique, unflagged contact. Needs OTP verification to be stronger.
-3. **Domain and handles** (decision 3): The domain is `bunk3d.com`; `@bunk3d` handles are placeholders (`VITE_SITE_URL`, `VITE_*_URL`).
+3. **Domain and handles** (decision 3): The domain is `bunk3d.com`; only Instagram (`@bunk3d.app`) is confirmed. WhatsApp, YouTube, LinkedIn and X links are hidden until their `VITE_*_URL` is set.
    Set `VITE_SITE_URL` to wherever the site is hosted before sharing links (OG tags, invite links and the card footer use it).
 4. **College list** (decision 6): starts empty and grows as students sign up. Add `aliases` and `email_domains` in `colleges` by hand.
 5. **Scroll-lit statement contrast.** The unlit words are `#34343C` on `#0D0D0F` (1.6:1) by design and are the only remaining
    Lighthouse contrast failure. Everything is lit with reduced motion. Left as approved; lightening the dim colour would clear it.
-6. **Analytics:** Plausible (cookieless) is wired for all events in the handoff; swap `src/analytics.ts` if PostHog is preferred.
+6. **Analytics:** PostHog, Meta Pixel and Plausible are wired; see "Waitlist position, links and analytics".
 7. **Photos** never leave the device; the sign-up payload has no image field.
 
 ## Changes from the prototype

@@ -194,13 +194,34 @@ describe("sign-up against the real migration (PGlite)", () => {
     await get(spy, "", t); await get(spy, "", t); assert.equal(hits, 1);
   });
 
+  test("waitlist position: join order, each counted invite moves you up to 5 spots, flagged invites don't", async () => {
+    const fresh = await freshDb(), db = dbFor(fresh);
+    const add = (i: number, by: string | null = null, flagged = false) => fresh.query(
+      `insert into signups (name,contact_type,contact,college_raw,ref_code,consent_at,consent_version,age,created_at,referred_by,flagged) values ('t','email',$1,'X',$2,now(),'v',20,$3,$4,$5)`,
+      [`p${i}@x.in`, `CODE${i}`, new Date(Date.UTC(2026, 9, 1, 0, i)).toISOString(), by, flagged]);
+    for (let i = 1; i <= 12; i++) await add(i);
+    const get = async (ref: string) => { const r = await handleLeaderboard(new Request(`https://x.test/leaderboard?ref=${ref}`), { db, goal: 500 }); return { r, me: (await r.json() as any).me }; };
+    assert.deepEqual((await get("CODE10")).me, { position: 10, invites: 0 });
+    await add(13, "CODE10");
+    const up = await get("code10"); assert.deepEqual(up.me, { position: 5, invites: 1 }); assert.equal(up.r.headers.get("cache-control"), "no-store");
+    assert.deepEqual((await get("CODE5")).me, { position: 6, invites: 0 });
+    await add(14, "CODE10", true);
+    assert.deepEqual((await get("CODE10")).me, { position: 5, invites: 1 });
+    await add(15, "CODE10");
+    assert.deepEqual((await get("CODE10")).me, { position: 1, invites: 2 });
+    for (const bad of ["CODE14", "NOPE9999", "", "%27%3B--"]) assert.equal((await get(bad)).me, null, bad);
+    const err = console.error; console.error = () => {};
+    try { assert.equal((await handleLeaderboard(new Request("https://x.test/?ref=CODE1"), { db: { ...db, position: async () => { throw new Error("no such function"); } }, goal: 500 })).status, 500); }
+    finally { console.error = err; }
+  });
+
   test("RLS: anon/authenticated can read nothing but college names", async () => {
     const as = async (role: string, sql: string) => { await pg.exec(`set role ${role}`); try { await pg.query(sql); return "ok"; } catch (e: any) { return /permission denied|row-level/.test(e.message) ? "denied" : e.message; } finally { await pg.exec("reset role"); } };
     for (const role of ["anon", "authenticated"]) {
       assert.equal(await as(role, "select name from colleges"), "ok");
       for (const sql of ["select * from colleges", "select aliases from colleges", "select email_domains from colleges", "select * from signups", "select id from signups", "select * from leaderboard_current_month", "select * from unmatched_colleges", "select * from settings",
         "insert into signups (name,contact_type,contact,college_raw,ref_code,consent_at,consent_version,age) values ('a','email','z@z.in','x','ABCD1234',now(),'v',20)",
-        "insert into colleges (name) values ('Injected')", "update colleges set name='x'", "delete from signups", "select public.match_college('x', null)", "select * from public.college_standing(null,'x')", "select public.rematch_signups()", "select * from public.register_signup('a@b.in')", "select * from public.complete_verification('+919876543210')"])
+        "insert into colleges (name) values ('Injected')", "update colleges set name='x'", "delete from signups", "select public.match_college('x', null)", "select * from public.college_standing(null,'x')", "select public.rematch_signups()", "select * from public.register_signup('a@b.in')", "select * from public.waitlist_position('ABCD1234')", "select * from public.complete_verification('+919876543210')"])
         assert.equal(await as(role, sql), "denied", `${role}: ${sql}`);
     }
     assert.equal(await as("service_role", "select count(*) from signups"), "ok");

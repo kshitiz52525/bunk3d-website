@@ -108,6 +108,7 @@ export function initUI() {
     if (soundOn) { sfx.beep(); track("sound_on"); }
   });
 
+  $<HTMLAnchorElement>("followIg").href = CONFIG.INSTAGRAM_URL;
   $("socials").innerHTML = CONFIG.SOCIALS.map(s => `<a class="soc" href="${esc(s.url)}" target="_blank" rel="noopener" data-cur="FOLLOW" data-network="${esc(s.name)}"><span class="rl"><span>Follow on ${esc(s.name)}</span><span aria-hidden="true">Follow on ${esc(s.name)}</span></span><small>${esc(s.handle)}</small></a>`).join("");
   $("socials").addEventListener("click", e => {
     const a = (e.target as Element).closest<HTMLElement>("[data-network]");

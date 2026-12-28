@@ -1,6 +1,6 @@
-import { ApiError, fetchColleges, postSignup, type SignupPayload, type SignupResult } from "./api";
+import { ApiError, fetchColleges, fetchPosition, postSignup, type SignupPayload, type SignupResult } from "./api";
 import { track } from "./analytics";
-import { CONFIG } from "./config";
+import { CONFIG, siteLink } from "./config";
 import { loadBoard, setMine, standing } from "./leaderboard";
 import { F, ROLES, SPOTS, referredBy } from "./state";
 import { drawStory, fontsReady, refreshMini, saveStory, shareStory } from "./story";
@@ -101,8 +101,18 @@ export function showDone(me: { name: string; college: string; ref: string; answe
   renderCount();
   loadBoard().then(renderCount);
 
-  const link = `${CONFIG.SITE_URL}/?ref=${me.ref}`;
-  $("ref").textContent = link;
+  /* Waitlist position and friends joined. Stays hidden unless the server gives a real number. */
+  fetchPosition(me.ref).then(p => {
+    if (!p) return;
+    $("posNum").textContent = `#${fmt(p.position)}`;
+    $("posInvites").textContent = p.invites === 1 ? "1 friend joined with your link" : `${fmt(p.invites)} friends joined with your link`;
+    $("pos").hidden = false;
+  });
+
+  /* The box shows the short link; Copy and WhatsApp use the same link with UTM tags. */
+  $("ref").textContent = `${CONFIG.SITE_URL}/?ref=${me.ref}`;
+  $("copy").dataset.link = siteLink("copy_link", "referral", me.ref);
+  const link = siteLink("whatsapp", "referral", me.ref);
   const best = store.get("b3d-best");
   const brag = best ? `I bunked the class in ${best.time.toFixed(1)}s and got on the Bunk3d waitlist.` : `I just joined the Bunk3d waitlist.`;
   $<HTMLAnchorElement>("wa").href = "https://wa.me/?text=" + encodeURIComponent(`${brag} If ${me.college} gets ${CONFIG.GOAL} sign-ups this month, they host an offline event on our campus. Beat my time: ${link}`);
@@ -201,8 +211,9 @@ export async function initForm() {
   $("shareStory").addEventListener("click", shareStory);
   $("saveStory").addEventListener("click", saveStory);
   $("wa").addEventListener("click", () => track("whatsapp_share"));
+  $("followIg").addEventListener("click", () => track("social_click", { network: "Instagram" }));
   $("copy").addEventListener("click", () => {
-    const text = $("ref").textContent!;
+    const text = $("copy").dataset.link || $("ref").textContent!;
     const fallback = () => { const r = document.createRange(); r.selectNodeContents($("ref")); const s = getSelection()!; s.removeAllRanges(); s.addRange(r); toast("Link selected. Copy it from here."); };
     try { navigator.clipboard.writeText(text).then(() => { track("invite_copy"); toast("Invite link copied"); }, fallback); } catch { fallback(); }
   });

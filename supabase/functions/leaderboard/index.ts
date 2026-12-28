@@ -19,6 +19,11 @@ const db: BoardDb = {
     if (error) throw error;
     return data?.[0] ?? null;
   },
+  async position(refCode) {
+    const { data, error } = await sb.rpc("waitlist_position", { p_ref_code: refCode });
+    if (error) throw error;
+    return data?.[0] ?? null;
+  },
 };
 
 Deno.serve((req) => handleLeaderboard(req, { db, goal: Number(Deno.env.get("RACE_GOAL") || 500), allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") || undefined }));

@@ -1,4 +1,4 @@
-import { CONFIG } from "./config";
+import { CONFIG, siteLink } from "./config";
 import { track } from "./analytics";
 import { F, SPOTS, ROLES, T_DEADLINE, T_SPOT, T_ROLE } from "./state";
 import { $, store, clamp, toast, istNow } from "./util";
@@ -166,7 +166,7 @@ export async function shareStory() {
   const file = new File([blob], fileName(), { type: "image/png" });
   try {
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: "My Bunk3d report card", text: `Get yours on ${CONFIG.SITE_URL}` });
+      await navigator.share({ files: [file], title: "My Bunk3d report card", text: `Get yours on ${siteLink("story_card", "share", store.get("b3d-signup")?.ref)}` });
       track("story_share");
       return;
     }

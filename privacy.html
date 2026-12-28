@@ -22,7 +22,7 @@
 </header>
 
 <main class="wrap"><article class="legal">
-  <span class="label">Last updated 26 December 2026</span>
+  <span class="label">Last updated 28 December 2026</span>
   <h1>Privacy</h1>
   <p>This page covers the Bunk3d waitlist at %SITE_HOST%. We use your details to run the waitlist and tell you when your campus opens. We don't sell them or share them with brands.</p>
 
@@ -40,7 +40,7 @@
   <ul>
     <li>To save your place and email you about the launch and your campus count.</li>
     <li>To count sign-ups for your college in the 500 race.</li>
-    <li>To credit invites and make your story card.</li>
+    <li>To credit invites, work out your spot on the waitlist and make your story card.</li>
     <li>To check that people are 18 or older, and to limit duplicate and fake sign-ups.</li>
   </ul>
   <p style="margin-top:12px">We use your details because you choose to give them to us when you sign up. You can change your mind at any time.</p>
@@ -49,7 +49,8 @@
   <ul>
     <li>The public board shows college names and how many people signed up. It never shows your name, email or answers.</li>
     <li>The college name you type can appear on the board and in the college suggestions, so only put a college there.</li>
-    <li>If someone enters your email in the form, it tells them that email is already on the list and shows its invite link. It doesn't show your name, college or answers.</li>
+    <li>If someone enters your email in the form, it tells them that email is already on the list and shows its invite link, spot on the waitlist and number of friends who joined. It doesn't show your name, college or answers.</li>
+    <li>Your invite link contains your invite code. Someone with the code could look up your spot and how many friends joined with it, but not who you are.</li>
   </ul>
 
   <h2>Who handles it for us</h2>
@@ -58,11 +59,13 @@
     <li><b>Our website host</b> delivers these pages and, like any host, receives your IP address when you visit.</li>
     <!--if:TURNSTILE--><li><b>Cloudflare Turnstile</b> checks that sign-ups come from people. It receives your IP address and information about your browser.</li><!--/if-->
     <!--if:PLAUSIBLE--><li><b>Plausible</b> gives us visit and button-click statistics without cookies. We never send it your name, email or college.</li><!--/if-->
+    <!--if:POSTHOG--><li><b>PostHog</b> gives us visit and button-click statistics without cookies, including which link brought you here. It receives your IP address and browser type. We never send it your name, email or college.</li><!--/if-->
+    <!--if:META_PIXEL--><li><b>Meta</b> (Instagram and Facebook) tells us whether our ads work, only if you allow it. It then uses cookies and receives your IP address, browser details, the page you visited and the fact that you signed up. We never send it your name, email, college or answers.</li><!--/if-->
   </ul>
   <p style="margin-top:12px">These companies may process your details outside India. We may also share details if the law requires it.</p>
 
   <h2>What stays in your browser</h2>
-  <p>We don't set advertising cookies. The site saves a few things on your device: your best game time, your motion setting, the invite code you arrived with, and, after you sign up, your name, college, answers and invite code, so your card is there when you come back. Clear this site's data in your browser settings to remove them.</p>
+  <p><!--ifnot:META_PIXEL-->We don't set advertising cookies.<!--/if--><!--if:META_PIXEL-->Meta's advertising cookies are set only if you allow them. You can change your answer with "Ad cookies" at the bottom of the waitlist page.<!--/if--> The site saves a few things on your device: your best game time, your motion setting, the invite code and link tags you arrived with, your ad cookie answer if we asked, and, after you sign up, your name, college, answers and invite code, so your card is there when you come back. Clear this site's data in your browser settings to remove them.</p>
 
   <h2>How long we keep it</h2>
   <p>We keep your sign-up until you ask us to delete it, or until we no longer need it for the waitlist and launch.</p>

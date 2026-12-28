@@ -42,7 +42,7 @@ export function renderBoard(animate: boolean) {
     return `<div class="brow"><span class="rank">${String(r.rank || i + 1).padStart(2, "0")}</span>
       <div style="min-width:0"><div class="name">${esc(r.college)}${isMine ? '<span class="you">YOU</span>' : ""}${full ? '<span class="unl">✓ EVENT UNLOCKED</span>' : ""}</div>
       <div class="bar ${full ? "full" : ""}"><div data-w="${Math.min(100, r.count / goal * 100)}"></div></div></div>
-      <div class="bcount"><b data-n="${r.count}">${animate && !shown ? 0 : fmt(r.count)}</b><span>${full ? "goal hit" : fmt(Math.max(0, goal - r.count)) + " to go"}</span></div></div>`;
+      <div class="bcount"><b data-n="${r.count}">${fmt(r.count)}</b><span>${full ? "goal hit" : fmt(Math.max(0, goal - r.count)) + " to go"}</span></div></div>`;
   }).join("");
   if (!animate || shown) {
     el.querySelectorAll<HTMLElement>(".bar>div").forEach(d => d.style.width = d.dataset.w + "%");

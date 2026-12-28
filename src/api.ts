@@ -27,6 +27,11 @@ export const postSignup = (p: SignupPayload) => call<SignupResult>("signup", pos
 export const fetchBoard = (college?: string) =>
   call<BoardData>("leaderboard" + (college ? `?college=${encodeURIComponent(college)}` : ""));
 
+/** Waitlist position. Null if unknown, or if the deployed function is older than this page. */
+export interface Position { position: number; invites: number }
+export const fetchPosition = (ref: string) =>
+  call<{ me?: Position | null }>(`leaderboard?ref=${encodeURIComponent(ref)}`).then(r => r.me ?? null, () => null);
+
 /** Names for the datalist: every college that has a sign-up, so it starts empty and grows. */
 export async function fetchColleges(): Promise<string[]> {
   if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return [];
